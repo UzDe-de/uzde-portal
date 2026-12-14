@@ -833,6 +833,16 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
 
   );
 
+  const openAuthModal = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (authState === "loading") { event.preventDefault(); return; }
+    if (authState !== "guest" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || pathname.startsWith("/id/") || pathname === "/login") return;
+    event.preventDefault();
+    setIsMobileMenuOpen(false);
+    const url = new URL(window.location.href);
+    url.searchParams.set("auth", "login");
+    window.history.pushState(null, "", url);
+  };
+
   const closeMobileMenu = useCallback(() => {
 
     setIsMobileMenuOpen(false);
@@ -1606,6 +1616,7 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
                     ? "/admin"
                     : "/id/login"
                 }
+                onClick={openAuthModal}
                 className="flex h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 text-sm font-semibold tracking-[0.02em] text-slate-900 transition-colors hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current min-[1600px]:px-5 dark:text-slate-100 dark:hover:text-emerald-400"
               >
                 <UserRound aria-hidden="true" className="size-[18px] shrink-0" />
@@ -1641,6 +1652,8 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
             ) : (
               <Link
                 href={authState === "admin" ? "/admin" : "/id/login"}
+                aria-disabled={authState === "loading" || undefined}
+                onClick={openAuthModal}
                 aria-label={authState === "admin" ? authCopy.admin : authCopy.login}
                 className="flex size-10 shrink-0 items-center justify-center text-slate-900 dark:text-slate-100"
               >

@@ -123,7 +123,7 @@ export default function PublicRegisterForm({
         };
 
   const inputClassName =
-    "min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
+    "uzde-auth-input min-h-12 w-full rounded-none border-b border-slate-300 bg-transparent px-1 text-slate-950 outline-none focus-visible:outline-none transition focus:border-emerald-500 focus:ring-0 dark:border-slate-700 dark:bg-transparent dark:text-white";
 
   function handleGoogleRegister() {
     const form =
@@ -163,7 +163,7 @@ export default function PublicRegisterForm({
       ref={formRef}
       action={formAction}
       noValidate
-      className="space-y-5"
+      className="space-y-4"
     >
       <input
         type="hidden"
@@ -173,7 +173,7 @@ export default function PublicRegisterForm({
 
       <section
         aria-label={copy.privacyLink}
-        className="rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-950/50"
+        className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700"
       >
         <div className="flex min-h-11 items-center gap-3 text-sm leading-6 text-slate-700 dark:text-slate-200">
           <input
@@ -220,7 +220,7 @@ export default function PublicRegisterForm({
         type="button"
         onClick={handleGoogleRegister}
         disabled={busy}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border border-slate-300 bg-white px-5 text-sm font-bold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-5 text-sm font-bold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-transparent dark:text-white dark:hover:bg-slate-800"
       >
         <span
           aria-hidden="true"
@@ -244,6 +244,7 @@ export default function PublicRegisterForm({
         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
       <div>
         <label
           htmlFor="public-register-first-name"
@@ -285,6 +286,7 @@ export default function PublicRegisterForm({
           className={inputClassName}
         />
       </div>
+      </div>
 
       <div>
         <label
@@ -307,6 +309,7 @@ export default function PublicRegisterForm({
         />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
       <div>
         <label
           htmlFor="public-register-password"
@@ -361,6 +364,7 @@ export default function PublicRegisterForm({
         </button>
         </div>
       </div>
+      </div>
 
       {state.success && (
         <div
@@ -393,7 +397,7 @@ export default function PublicRegisterForm({
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-emerald-600 px-5 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-16 w-full items-center justify-center rounded-lg bg-[#222] px-5 text-base font-medium text-white transition hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending
           ? copy.pending

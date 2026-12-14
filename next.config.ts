@@ -5,8 +5,9 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  logging: { serverFunctions: false },
   experimental: { serverActions: { bodySizeLimit: "32mb" } },
-  allowedDevOrigins: ["192.168.178.79"],
+  allowedDevOrigins: ["192.168.178.79", "192.168.0.71", "192.168.2.104"],
   images: {
     remotePatterns: [
       {

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import ProfileNavigation from "@/components/account/ProfileNavigation";
 import ProfileSetupForm from "@/components/account/ProfileSetupForm";
+import GoogleAccountLink from "@/components/account/GoogleAccountLink";
+import { googleLinkStatus } from "@/lib/auth/google-account-link";
 import { requirePublicUser } from "@/lib/auth/user";
 import { getActiveProfileLocations } from "@/lib/locations/location-repository";
 import { interestOptions, residencyStageOptions } from "@/lib/users/profile-options";
@@ -18,6 +20,8 @@ export default async function AccountProfilePage() {
     requirePublicUser(locale),
     getActiveProfileLocations(),
   ]);
+
+  const googleStatus = await googleLinkStatus(context.user.id);
 
   const copy = locale === "de"
     ? {
@@ -59,6 +63,7 @@ export default async function AccountProfilePage() {
                 label: locale === "de" ? option.de : option.uz,
               }))}
             />
+            {googleStatus && <GoogleAccountLink locale={locale} linked={googleStatus.linked} hasPassword={googleStatus.has_password} />}
           </div>
         </div>
       </div>

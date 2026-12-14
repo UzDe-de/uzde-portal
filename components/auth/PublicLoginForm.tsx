@@ -20,11 +20,13 @@ const initialPublicLoginState: PublicLoginState = {
 type PublicLoginFormProps = Readonly<{
   locale: "uz" | "de";
   returnTo?: string;
+  onForgotPassword?: () => void;
 }>;
 
 export default function PublicLoginForm({
   locale,
   returnTo = "/account",
+  onForgotPassword,
 }: PublicLoginFormProps) {
   const [
     state,
@@ -70,48 +72,10 @@ export default function PublicLoginForm({
     state.errorField === "credentials";
 
   return (
-    <div className="space-y-5">
-      <form action={googleLoginAction}>
-        <input
-          type="hidden"
-          name="locale"
-          value={locale}
-        />
-        <input
-          type="hidden"
-          name="returnTo"
-          value={returnTo}
-        />
-
-        <button
-          type="submit"
-          className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border border-slate-300 bg-white px-5 text-sm font-bold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
-        >
-          <span
-            aria-hidden="true"
-            className="text-base font-black"
-          >
-            G
-          </span>
-          {copy.google}
-        </button>
-        <p className="mt-2 text-center text-xs leading-5 text-slate-500 dark:text-slate-400">{copy.googleHint}</p>
-      </form>
-
-      <div
-        className="flex items-center gap-3"
-        aria-hidden="true"
-      >
-        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-          {copy.or}
-        </span>
-        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-      </div>
-
+    <div className="space-y-3 lg:space-y-4">
       <form
         action={formAction}
-        className="space-y-5"
+        className="space-y-3 lg:space-y-4"
         noValidate
       >
         <input
@@ -128,7 +92,7 @@ export default function PublicLoginForm({
         <div>
           <label
             htmlFor="public-login-email"
-            className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+            className="mb-1 lg:mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
           >
             {copy.email}
           </label>
@@ -152,10 +116,10 @@ export default function PublicLoginForm({
                 : undefined
             }
             className={[
-              "min-h-12 w-full rounded-2xl border bg-white px-4 text-slate-950 outline-none transition focus:ring-4 dark:bg-slate-900 dark:text-white",
+              "uzde-auth-input min-h-11 lg:min-h-12 w-full rounded-none border-b bg-transparent px-1 text-slate-950 outline-none focus-visible:outline-none transition focus:ring-0 dark:bg-transparent dark:text-white",
               emailInvalid
-                ? "border-red-400 focus:border-red-500 focus:ring-red-500/10 dark:border-red-500/60"
-                : "border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/10 dark:border-slate-700",
+                ? "border-red-400 focus:border-red-500 dark:border-red-500/60"
+                : "border-slate-300 focus:border-emerald-500 dark:border-slate-700",
             ].join(" ")}
           />
         </div>
@@ -163,7 +127,7 @@ export default function PublicLoginForm({
         <div>
           <label
             htmlFor="public-login-password"
-            className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+            className="mb-1 lg:mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
           >
             {copy.password}
           </label>
@@ -187,10 +151,10 @@ export default function PublicLoginForm({
                 : undefined
             }
             className={["pr-12",
-              "min-h-12 w-full rounded-2xl border bg-white px-4 text-slate-950 outline-none transition focus:ring-4 dark:bg-slate-900 dark:text-white",
+              "uzde-auth-input min-h-11 lg:min-h-12 w-full rounded-none border-b bg-transparent px-1 text-slate-950 outline-none focus-visible:outline-none transition focus:ring-0 dark:bg-transparent dark:text-white",
               passwordInvalid
-                ? "border-red-400 focus:border-red-500 focus:ring-red-500/10 dark:border-red-500/60"
-                : "border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/10 dark:border-slate-700",
+                ? "border-red-400 focus:border-red-500 dark:border-red-500/60"
+                : "border-slate-300 focus:border-emerald-500 dark:border-slate-700",
             ].join(" ")}
           />
             <button
@@ -220,36 +184,84 @@ export default function PublicLoginForm({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <a
-            href={`/${locale}/id/forgot-password`}
-            className="font-semibold text-emerald-700 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-300"
-          >
-            {locale === "de"
-              ? "Passwort vergessen?"
-              : "Parolni unutdingizmi?"}
-          </a>
-
-          <a
-            href={`/${locale}/id/resend-verification`}
-            className="text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-400 dark:hover:text-white"
-          >
-            {locale === "de"
-              ? "Bestätigung erneut senden"
-              : "Tasdiqlash xatini qayta yuborish"}
-          </a>
-        </div>
-
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-emerald-600 px-5 text-sm font-bold text-white transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-16 w-full items-center justify-center rounded-lg bg-[#222] px-5 text-base font-medium text-white transition hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {pending
             ? copy.pending
             : copy.submit}
         </button>
+
+        <div className="flex justify-end pt-6 text-sm">
+          <a
+            href={`/${locale}/id/forgot-password`}
+            onClick={(event) => {
+              if (onForgotPassword) {
+                event.preventDefault();
+                onForgotPassword();
+              }
+            }}
+            className="font-semibold! text-neutral-800 underline! decoration-neutral-400 decoration-2 underline-offset-4 hover:decoration-current dark:text-neutral-200"
+          >
+            {locale === "de"
+              ? "Passwort vergessen?"
+              : "Parolingizni unutdingizmi?"}
+          </a>
+        </div>
+
+        {state.error && (
+          <div className="text-right text-sm">
+            <a
+              href={`/${locale}/id/resend-verification`}
+              className="underline underline-offset-4 text-neutral-600 dark:text-neutral-300"
+            >
+              {locale === "de"
+                ? "Bestätigung erneut senden"
+                : "Tasdiqlovçi xabarni qayta yuboriş"}
+            </a>
+          </div>
+        )}
       </form>
+      <div
+        className="flex items-center gap-3"
+        aria-hidden="true"
+      >
+        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+          {copy.or}
+        </span>
+        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+      </div>
+
+      <form action={googleLoginAction}>
+        <input
+          type="hidden"
+          name="locale"
+          value={locale}
+        />
+        <input
+          type="hidden"
+          name="returnTo"
+          value={returnTo}
+        />
+
+        <button
+          type="submit"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-5 text-sm font-bold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-transparent dark:text-white dark:hover:bg-slate-800"
+        >
+          <span
+            aria-hidden="true"
+            className="text-base font-black"
+          >
+            G
+          </span>
+          {copy.google}
+        </button>
+        <p className="mt-2 text-center text-xs leading-5 text-slate-500 dark:text-slate-400">{copy.googleHint}</p>
+      </form>
+
     </div>
   );
 }

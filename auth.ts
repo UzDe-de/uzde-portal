@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
+import { verifyOneTap } from "@/lib/auth/google-one-tap";
 
 import { verifyAdminCredentials } from "@/lib/auth/admin-repository";
 import { consumeGoogleAuthIntent, PRIVACY_VERSION } from "@/lib/auth/google-auth-intent";
@@ -42,6 +43,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return verifyPublicUserCredentials(email, password);
       },
     }),
+    ...(googleClientId ? [Credentials({
+      id: "google-one-tap",
+      name: "Google One Tap",
+      credentials: { credential: {}, locale: {} },
+      async authorize(credentials) {
+        return verifyOneTap(credentials.credential, credentials.locale);
+      },
+    })] : []),
     ...(googleClientId && googleClientSecret
       ? [
           Google({

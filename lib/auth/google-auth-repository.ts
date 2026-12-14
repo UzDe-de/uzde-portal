@@ -81,13 +81,32 @@ export async function resolveGoogleAuthUser(input: ResolveInput): Promise<Google
       return { ok: false, reason: "admin_email_conflict" };
     }
 
-    const existing = await client.query<{ id: string }>(
-      `SELECT id::text FROM public_users WHERE email = $1 LIMIT 1 FOR UPDATE`,
+    const existing = await client.query<{ id: string; email: string; account_status: string; email_verified_at: Date | null }>(
+      `SELECT id::text, email, account_status, email_verified_at FROM public_users WHERE email = $1 LIMIT 1 FOR UPDATE`,
       [email],
     );
     if (existing.rows[0]) {
-      await client.query("ROLLBACK");
-      return { ok: false, reason: "email_conflict" };
+      const row = existing.rows[0];
+      // Both callers verify Google's identity and email before resolving a user.
+      if (!email.endsWith("@gmail.com") || row.account_status !== "active" || !row.email_verified_at) {
+        await client.query("ROLLBACK");
+        return { ok: false, reason: "email_conflict" };
+      }
+      const inserted = await client.query(
+        `INSERT INTO public_user_oauth_accounts (user_id, provider, provider_account_id)
+         VALUES ($1, 'google', $2) ON CONFLICT DO NOTHING`,
+        [row.id, input.providerAccountId],
+      );
+      if (inserted.rowCount !== 1) {
+        await client.query("ROLLBACK");
+        return { ok: false, reason: "email_conflict" };
+      }
+      const profile = await client.query<{ display_name: string | null }>(
+        `SELECT display_name FROM user_profiles WHERE user_id = $1`, [row.id],
+      );
+      await client.query(`UPDATE public_users SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1`, [row.id]);
+      await client.query("COMMIT");
+      return { ok: true, created: false, user: { id: row.id, email: row.email, name: profile.rows[0]?.display_name ?? null, role: "user" } };
     }
 
     if (!input.allowRegistration || !input.privacyAccepted) {

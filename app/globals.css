@@ -1402,3 +1402,11 @@ html.dark [data-market-theme] [data-market-dropdown] button[aria-haspopup="listb
 html.dark [data-market-theme] [data-market-dropdown] button[aria-haspopup="listbox"]:hover { background-color: #252a31; }
 html.dark [data-market-theme] [data-market-dropdown] [role="listbox"] { background-color: var(--uzde-home-card, #191d23); border-color: var(--uzde-home-border, #292e36); }
 html.dark [data-market-theme] input::placeholder, html.dark [data-market-theme] textarea::placeholder { color: #a1a1aa; }
+
+/* UzDe ID — input focus */
+.uzde-auth-input:focus,
+.uzde-auth-input:focus-visible {
+  outline: none;
+  outline-offset: 0;
+  box-shadow: none;
+}

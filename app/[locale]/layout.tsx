@@ -7,7 +7,8 @@ import {
   setRequestLocale,
 } from "next-intl/server";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import AuthQueryModal from "@/components/auth/AuthQueryModal";
 
 import PageViewTracker from "../../components/analytics/PageViewTracker";
 import CommandPalette from "../../components/CommandPalette";
@@ -16,6 +17,7 @@ import { routing } from "../../i18n/routing";
 
 type LocaleLayoutProps = Readonly<{
   children: ReactNode;
+  auth: ReactNode;
   params: Promise<{
     locale: string;
   }>;
@@ -29,6 +31,7 @@ export function generateStaticParams() {
 
 export default async function LocaleLayout({
   children,
+  auth,
   params,
 }: LocaleLayoutProps) {
   const { locale } = await params;
@@ -52,6 +55,8 @@ export default async function LocaleLayout({
 
       <CommandPalette />
       <DesktopQuickNavigation />
+      {auth}
+      <Suspense fallback={null}><AuthQueryModal /></Suspense>
     </NextIntlClientProvider>
   );
 }
