@@ -1,3 +1,4 @@
+import { marketPublicKey } from "@/lib/market/market-public-key";
 import { getDb } from "@/lib/db";
 
 export type ListingKind = "market" | "travel";
@@ -23,11 +24,11 @@ export async function startConversation(userId: string, kind: ListingKind, listi
 export async function listConversations(userId: string) {
   const result = await getDb().query<{
     id: string; title: string; other_name: string; last_message: string | null; updated_at: Date;
-    unread_count: string; kind: ListingKind; listing_slug: string | null; listing_price: string | null; listing_currency: string | null; image_url: string | null;
+    unread_count: string; kind: ListingKind; market_id: string | null; listing_slug: string | null; listing_price: string | null; listing_currency: string | null; image_url: string | null;
   }>(`SELECT c.id::text, COALESCE(m.title, t.title, 'E’lon') AS title,
     COALESCE(p.display_name, 'Vatandosh') AS other_name,
     CASE WHEN c.market_listing_id IS NOT NULL THEN 'market' ELSE 'travel' END AS kind,
-    COALESCE(m.slug, t.slug) AS listing_slug,
+    COALESCE(m.slug, t.slug) AS listing_slug, m.id::text AS market_id,
     COALESCE(m.price_amount, t.price_amount)::text AS listing_price,
     COALESCE(m.currency, t.price_currency, 'EUR') AS listing_currency,
     CASE WHEN c.market_listing_id IS NOT NULL THEN
@@ -44,7 +45,12 @@ export async function listConversations(userId: string) {
     LEFT JOIN user_profiles p ON p.user_id=CASE WHEN c.starter_user_id=$1::bigint THEN c.owner_user_id ELSE c.starter_user_id END
     WHERE c.starter_user_id=$1::bigint OR c.owner_user_id=$1::bigint
     ORDER BY c.updated_at DESC LIMIT 100`, [userId]);
-  return result.rows;
+  return result.rows.map(({ market_id, ...row }) => ({
+    ...row,
+    listing_slug: market_id && row.listing_slug
+      ? marketPublicKey({ id: market_id, slug: row.listing_slug })
+      : row.listing_slug,
+  }));
 }
 
 export async function getConversationMessages(userId: string, conversationId: string) {

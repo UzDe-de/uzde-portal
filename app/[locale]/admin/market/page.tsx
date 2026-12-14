@@ -1,3 +1,4 @@
+import { marketPublicKey } from "@/lib/market/market-public-key";
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -57,7 +58,7 @@ export default async function MarketModerationPage({ searchParams }: Props) {
             <p className="mt-4 text-sm">{de ? "Grund" : "Sabab"}: {reasons[report.reason]} · {de ? "Nutzer" : "Foydalanuvchi"}: #{report.reporterUserId}</p>
             {report.details && <p className="mt-2 whitespace-pre-line break-words text-sm">{report.details}</p>}
             <div className="mt-5 flex flex-wrap gap-2">
-              <Link href={`/market/${report.slug}`} className="rounded-xl border px-3 py-2 text-sm dark:border-slate-600">{de ? "Anzeige öffnen" : "E’lonni ochish"}</Link>
+              <Link href={`/market/${marketPublicKey({ id: report.listingId, slug: report.slug })}`} className="rounded-xl border px-3 py-2 text-sm dark:border-slate-600">{de ? "Anzeige öffnen" : "E’lonni ochish"}</Link>
               {report.reportStatus === "open" && ([
                 ...(report.listingStatus === "published" ? ["hide"] as const : []),
                 ...(report.listingStatus === "hidden" ? ["restore"] as const : []),

@@ -1,3 +1,4 @@
+import { marketPublicKey } from "@/lib/market/market-public-key";
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -81,7 +82,7 @@ export default async function NotificationsPage() {
                 {notification.readAt === null ? <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" aria-label={notification.type === "savol_new_answer" ? copy.newAnswer : notification.type === "savol_answer_reply" ? copy.answerReply : notification.type === "market_listing_hidden" ? copy.marketHidden : copy.marketRemoved} /> : null}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                {(notification.type === "savol_new_answer" || notification.type === "savol_answer_reply") && notification.questionSlug ? <Link href={`/savol/${notification.questionSlug}`} className="inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950">{copy.open}</Link> : notification.type !== "savol_new_answer" && notification.type !== "savol_answer_reply" && notification.marketListingSlug && notification.type === "market_listing_hidden" ? <Link href={`/market/${notification.marketListingSlug}`} className="inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500">{copy.marketOpen}</Link> : null}
+                {(notification.type === "savol_new_answer" || notification.type === "savol_answer_reply") && notification.questionSlug ? <Link href={`/savol/${notification.questionSlug}`} className="inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950">{copy.open}</Link> : notification.type !== "savol_new_answer" && notification.type !== "savol_answer_reply" && notification.marketListingId && notification.marketListingSlug && notification.type === "market_listing_hidden" ? <Link href={`/market/${marketPublicKey({ id: notification.marketListingId, slug: notification.marketListingSlug })}`} className="inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500">{copy.marketOpen}</Link> : null}
                 {notification.readAt === null ? (
                   <form action={markNotificationReadAction}>
                     <input type="hidden" name="locale" value={locale} />

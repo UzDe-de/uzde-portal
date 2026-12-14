@@ -3,6 +3,8 @@ import createMiddleware from "next-intl/middleware";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { getPublishedMarketListingByPublicKey } from "@/lib/market/market-repository";
+import { marketPublicKey } from "@/lib/market/market-public-key";
 import { getPathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
@@ -55,7 +57,7 @@ function isAdminPath(pathname: string): boolean {
   );
 }
 
-export default auth((request) => {
+export default auth(async (request) => {
   const forwardedHost = request.headers
     .get("x-forwarded-host")
     ?.split(",")[0]
@@ -92,6 +94,22 @@ export default auth((request) => {
     loginUrl.search = "";
 
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (request.method === "GET" || request.method === "HEAD") {
+    const match = getInternalPathname(pathname).match(/^\/market\/([^/]+)\/?$/);
+    const key = match?.[1];
+    if (key && (/^[1-9]\d{0,17}$/.test(key) || /-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key))) {
+      const listing = await getPublishedMarketListingByPublicKey(key);
+      if (listing) {
+        const target = marketPublicKey(listing);
+        if (target !== key) {
+          const url = request.nextUrl.clone();
+          url.pathname = `/${resolveLocale(pathname)}/market/${target}`;
+          return NextResponse.redirect(url, 308);
+        }
+      }
+    }
   }
 
   return handleI18nRouting(request);

@@ -1,5 +1,6 @@
 "use client";
 
+import { marketPublicKey } from "@/lib/market/market-public-key";
 import Image from "next/image";
 import FilterDropdown from "@/components/shared/FilterDropdown";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -110,7 +111,7 @@ export default function MarketListingResults({ listings, locale, total, resultsL
     {visible.length === 0 && <p className="mt-6 rounded-lg border border-slate-200 p-5 text-sm dark:border-[var(--uzde-home-border,#292e36)]">{locale === "de" ? "Keine gespeicherten Anzeigen auf dieser Seite." : "Ushbu sahifada saqlangan e’lonlar yo‘q."}</p>}
     <div className={view === "grid" ? "mt-4 grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1800px]:grid-cols-6 min-[2300px]:grid-cols-7" : "mt-4 flex flex-col gap-4"}>
       {visible.map(item => {
-        const href = `/${locale}/market/${item.slug}`;
+        const href = `/${locale}/market/${marketPublicKey(item)}`;
         const selected = favorites.has(item.id);
         return <article key={item.id} className={`group relative isolate flex min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:border-emerald-500 focus-within:border-emerald-600 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)] ${view === "grid" ? "flex-col" : "flex-row"}`}>
           <div className={`relative shrink-0 overflow-hidden bg-slate-100 dark:bg-[#252a31] ${view === "grid" ? "aspect-[4/3] w-full" : "aspect-square w-[34%] max-w-40 sm:max-w-48"}`}>

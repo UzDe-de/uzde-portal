@@ -1,3 +1,4 @@
+import { marketPublicKey } from "@/lib/market/market-public-key";
 import Image from "next/image";
 import { ArrowLeft, Plus, Pencil, MoreHorizontal, Eye, MessageCircle, ImageIcon, MapPin, Trash2, Bookmark } from "lucide-react";
 import { formatMarketPrice } from "@/lib/market/market-display";
@@ -62,7 +63,7 @@ export default async function MyMarketPage({ searchParams }: { searchParams: Pro
             <div className="hidden sm:flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300"><span className="inline-flex items-center gap-1" aria-label={`${de ? "Aufrufe" : "Körişlar"}: ${item.viewCount}`}><Eye size={15}/>{item.viewCount}</span><span className="inline-flex items-center gap-1" aria-label={`${de ? "Chats" : "Suhbatlar"}: ${item.conversationCount}`}><MessageCircle size={15}/>{item.conversationCount}</span></div>
           </div></>;
           return <li key={item.id} className="grid min-w-0 grid-cols-[64px_minmax(0,1fr)_auto] gap-x-2 gap-y-1 rounded-xl border border-slate-200 bg-white p-3 sm:flex sm:flex-row sm:items-start sm:gap-3 sm:p-4 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)]">
-            {canView || canEdit ? <Link href={canView ? `/market/${item.slug}` : `/market/${item.id}/edit`} className="col-span-3 flex min-w-0 flex-1 gap-2 sm:gap-3 rounded-lg hover:opacity-80">{content}</Link> : <div className="col-span-3 flex min-w-0 flex-1 gap-2 sm:gap-3">{content}</div>}
+            {canView || canEdit ? <Link href={canView ? `/market/${marketPublicKey(item)}` : `/market/${item.id}/edit`} className="col-span-3 flex min-w-0 flex-1 gap-2 sm:gap-3 rounded-lg hover:opacity-80">{content}</Link> : <div className="col-span-3 flex min-w-0 flex-1 gap-2 sm:gap-3">{content}</div>}
             <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 sm:hidden text-xs text-slate-600 dark:text-slate-300"><span className="inline-flex items-center gap-1" aria-label={`${de ? "Aufrufe" : "Körişlar"}: ${item.viewCount}`}><Eye size={15}/>{item.viewCount}</span><span className="inline-flex items-center gap-1" aria-label={`${de ? "Chats" : "Suhbatlar"}: ${item.conversationCount}`}><MessageCircle size={15}/>{item.conversationCount}</span></div>
             <div className="col-start-3 flex shrink-0 flex-row justify-end gap-1 empty:hidden sm:flex-col sm:gap-2">
               {canEdit && <Link href={`/market/${item.id}/edit`} aria-label={t.edit} title={t.edit} className={iconButton}><Pencil size={17}/></Link>}

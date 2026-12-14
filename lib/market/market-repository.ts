@@ -1,6 +1,7 @@
 import type { MarketCategory } from "@/lib/market/market-category";
 import type { MarketContact } from "@/lib/market/market-contact";
 import { getDb } from "@/lib/db";
+import { marketPublicKey } from "@/lib/market/market-public-key";
 
 export type MarketListingSort = "newest" | "oldest" | "price_asc" | "price_desc";
 export type MarketListingType = "sell" | "buy" | "giveaway";
@@ -179,6 +180,22 @@ export async function getPublishedMarketListings(filters: {
     page,
     totalPages,
   };
+}
+
+/** Resolve canonical public IDs while preserving legacy slug lookups. */
+export async function getPublishedMarketListingByPublicKey(key: string): Promise<MarketListing | null> {
+  const numeric = /^[1-9]\d{0,17}$/.test(key);
+  if (!numeric) {
+    const legacy = await getPublishedMarketListingBySlug(key);
+    if (legacy) return legacy;
+  }
+  const id = numeric ? key : key.match(/-([1-9]\d{0,17})$/)?.[1];
+  if (!id) return null;
+  const result = await getDb().query<ListingRow>(`
+    ${select} AND m.id = $1::bigint LIMIT 1
+  `, [id]);
+  const item = result.rows[0] ? mapListing(result.rows[0]) : null;
+  return item && (numeric || marketPublicKey(item) === key) ? item : null;
 }
 
 export async function getPublishedMarketListingBySlug(slug: string): Promise<MarketListing | null> {
