@@ -20,9 +20,9 @@ export async function POST(request:Request,context:Context) {
   const body=input && typeof input==="object" ? (input as Record<string,unknown>).body : null;
   if (typeof body!=="string" || body.trim().length<1 || body.trim().length>2000)
     return NextResponse.json({error:"Invalid message"},{status:400});
-  const ok=await sendMessage(user.user.id,id,body);
-  if (!ok) return NextResponse.json({error:"Not found"},{status:404});
-  await notifyConversationRecipient(id, user.user.id).catch(error => {
+  const messageId=await sendMessage(user.user.id,id,body);
+  if (!messageId) return NextResponse.json({error:"Not found"},{status:404});
+  await notifyConversationRecipient(id, user.user.id, messageId).catch(error => {
     console.error("Messaging notification error", error instanceof Error ? error.message : "unknown error");
   });
   return NextResponse.json({ok:true},{status:201});

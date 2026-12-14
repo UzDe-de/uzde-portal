@@ -86,7 +86,7 @@ const select = `
          m.contact_telegram, m.contact_whatsapp, m.contact_phone, m.contact_email
   FROM market_listings m
   JOIN locations l ON l.id = m.location_id
-  WHERE m.status = 'published' AND m.published_at IS NOT NULL
+  WHERE m.status IN ('published', 'reserved') AND m.published_at IS NOT NULL
     AND (m.expires_at IS NULL OR m.expires_at > NOW())
     AND l.status = 'active' AND l.country_code = 'DE'
     AND l.location_type = 'city'
@@ -127,7 +127,7 @@ export async function getPublishedMarketListings(filters: {
     SELECT COUNT(*)::text AS total
     FROM market_listings m
     JOIN locations l ON l.id = m.location_id
-    WHERE m.status = 'published' AND m.published_at IS NOT NULL
+    WHERE m.status IN ('published', 'reserved') AND m.published_at IS NOT NULL
     AND (m.expires_at IS NULL OR m.expires_at > NOW())
       AND l.status = 'active' AND l.country_code = 'DE'
       AND l.location_type = 'city'
@@ -160,7 +160,7 @@ export async function getPublishedMarketListings(filters: {
     JOIN locations l ON l.id = m.location_id
     LEFT JOIN public_users u ON u.id = m.author_user_id AND u.account_status = 'active'
     LEFT JOIN user_profiles p ON p.user_id = u.id
-    WHERE m.status = 'published' AND m.published_at IS NOT NULL
+    WHERE m.status IN ('published', 'reserved') AND m.published_at IS NOT NULL
     AND (m.expires_at IS NULL OR m.expires_at > NOW())
       AND l.status = 'active' AND l.country_code = 'DE'
       AND l.location_type = 'city'
@@ -169,7 +169,7 @@ export async function getPublishedMarketListings(filters: {
   const result = await db.query<ListingRow & { cover_image_id: string | null; view_count: string; seller_rating_average: string | null; seller_rating_count: string; seller_display_name: string | null; seller_avatar_url: string | null }>(`
     ${selectWithCover}
     ${where}
-    ORDER BY ${orderBy}
+    ORDER BY CASE WHEN m.status = 'reserved' THEN 1 ELSE 0 END, ${orderBy}
     LIMIT $5 OFFSET $6
   `, [...params, pageSize, (page - 1) * pageSize]);
 
@@ -183,7 +183,7 @@ export async function getPublishedMarketListings(filters: {
 
 export async function getPublishedMarketListingBySlug(slug: string): Promise<MarketListing | null> {
   const result = await getDb().query<ListingRow>(`
-    ${select.replace("m.status = 'published'", "m.status IN ('published', 'reserved')")} AND m.slug = $1 LIMIT 1
+    ${select} AND m.slug = $1 LIMIT 1
   `, [slug]);
   return result.rows[0] ? mapListing(result.rows[0]) : null;
 }
@@ -275,5 +275,12 @@ export async function getMarketListingViewCount(listingId: string): Promise<numb
   const result = await getDb().query<{ total: string }>(`
     SELECT COUNT(*)::text AS total FROM market_listing_views WHERE listing_id = $1::bigint
   `, [listingId]);
+  return Number(result.rows[0]?.total ?? 0);
+}
+
+export async function getOwnMarketConversationCount(listingId: string, userId: string): Promise<number> {
+  const result = await getDb().query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM conversations c
+    JOIN market_listings m ON m.id = c.market_listing_id
+    WHERE m.id = $1::bigint AND m.author_user_id = $2::bigint AND c.owner_user_id = $2::bigint`, [listingId, userId]);
   return Number(result.rows[0]?.total ?? 0);
 }

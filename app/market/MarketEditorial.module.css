@@ -1,0 +1,24 @@
+.surface { min-height: 100vh; background: var(--uzde-editorial-bg); color: var(--text-primary); }
+:global(html.dark) .surface { background: var(--uzde-home-surface, #111419); }
+.page { width: 100%; max-width: var(--uzde-layout-width); margin-inline: auto; padding: clamp(32px,4vw,64px) clamp(16px,3.3vw,112px) 96px; }
+.hero { text-align: center; padding-block: 44px 24px; }
+.eyebrow { font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+.heading { font-size: clamp(48px,5.5vw,88px); font-weight: 600; line-height: 1; letter-spacing: normal; margin-top: 20px; }
+.intro { max-width: 48ch; margin: 20px auto 0; font-size: clamp(16px,1.15vw,22px); line-height: 1.45; color: var(--text-secondary); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+@media (max-width: 767px) { .page { padding: var(--header-height) 16px 96px; } .hero { padding-block: 16px 8px; } .heading { margin-top: 12px; } .intro { margin-top: 12px; } .actions { margin-top: 20px; gap: 8px; } }
+
+.page :global([data-market-dropdown] button[aria-haspopup="listbox"]) { min-height: 3rem; border: 1px solid var(--border-strong); border-radius: 10px; }
+.page :global([data-market-dropdown] [role="listbox"]) { border-radius: 12px; }
+.page :global([data-market-dropdown] [role="option"]) { border-radius: 8px; }
+.page :global(input[type="search"]), .page :global(input[role="combobox"]) { border-radius: 10px; }
+.page :global([data-market-dropdown] [id$="-label"]) { font-size: 0.875rem; font-weight: 400; color: var(--text-primary); }
+
+@media (max-width: 639px) {
+  .hero { padding-block: 8px 4px; }
+  .heading { font-size: clamp(36px, 11vw, 48px); margin-top: 6px; }
+  .intro { margin-top: 8px; font-size: 15px; }
+  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+  .actions > a { min-width: 0; padding-inline: 8px; font-size: 13px; }
+  .actions > a > svg { flex-shrink: 0; }
+}

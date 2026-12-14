@@ -14,8 +14,8 @@ export default async function AccountMessagesPage() {
   const de = locale === "de";
 
   return (
-    <main className="min-h-[calc(100vh-5rem)] bg-slate-50 px-4 py-10 dark:bg-slate-950 sm:px-6">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-[calc(100dvh-5rem)] bg-slate-50 px-4 py-5 dark:bg-[#111419] sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-[var(--uzde-layout-width)]">
         <MessagesClient userId={user.user.id} de={de} />
       </div>
     </main>

@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import PublicUserAvatar from "@/components/account/PublicUserAvatar";
+import FilterDropdown from "@/components/shared/FilterDropdown";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { formatMarketPrice, marketPriceCaption } from "@/lib/market/market-display";
+import { formatMarketPrice } from "@/lib/market/market-display";
 import type { MarketListingSort, MarketListingType, MarketListingWithCover } from "@/lib/market/market-repository";
 import type { MarketCategory } from "@/lib/market/market-category";
 
@@ -47,7 +47,7 @@ function Icon({ name, filled = false }: { name: "heart" | "grid" | "list" | "pin
   };
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0">{paths[name]}</svg>;
 }
-export default function MarketListingResults({ listings, locale, total, resultsLabel, openLabel, typeLabels, categoryLabels, initialSort }: Props) {
+export default function MarketListingResults({ listings, locale, total, resultsLabel, typeLabels, categoryLabels, initialSort }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -76,68 +76,56 @@ export default function MarketListingResults({ listings, locale, total, resultsL
     router.push(`${pathname}${next.size ? `?${next.toString()}` : ""}`);
   }
   const renderToolbar = (sortId: string) => (
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(v => !v)}
-          className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium leading-none transition-colors dark:border-slate-700 dark:bg-slate-900 ${onlyFavorites ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-900 dark:text-white" : ""}`}>
-          <Icon name="heart" filled={onlyFavorites} />{locale === "de" ? "Merkliste" : "Sevimlilar"}
+      <div className="grid w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <button type="button" aria-label={locale === "de" ? "Merkliste" : "Sevimlilar"} aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(v => !v)}
+          className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-0 sm:px-4 text-sm font-medium leading-none transition-colors dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)] ${onlyFavorites ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-900 dark:text-white" : ""}`}>
+          <Icon name="heart" filled={onlyFavorites} /><span className="hidden sm:inline">{locale === "de" ? "Merkliste" : "Sevimlilar"}</span>
         </button>
-        <label className="sr-only" htmlFor={sortId}>{locale === "de" ? "Sortierung" : "Saralash"}</label>
-        <div className="relative">
-        <select id={sortId} value={initialSort} onChange={event => setSort(event.target.value as MarketListingSort)}
-          className="h-11 max-w-full appearance-none rounded-full border border-slate-200 bg-white py-0 pl-4 pr-9 text-sm font-medium leading-none text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-          <option value="newest">{locale === "de" ? "Neueste zuerst" : "Eng yangilari"}</option>
-          <option value="oldest">{locale === "de" ? "Älteste zuerst" : "Eng eskilari"}</option>
-          <option value="price_asc">{locale === "de" ? "Preis aufsteigend" : "Narx: arzonidan"}</option>
-          <option value="price_desc">{locale === "de" ? "Preis absteigend" : "Narx: qimmatidan"}</option>
-        </select>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-600 dark:text-slate-300"><path d="m6 9 6 6 6-6" /></svg>
+        <div data-market-dropdown className="w-full min-w-0 sm:w-48 max-w-full [&>div>button]:rounded-full [&>div>button]:border [&>div>button]:border-slate-200 dark:[&>div>button]:border-[var(--uzde-home-border,#292e36)] [&_[role=listbox]]:left-auto [&_[role=listbox]]:right-0 [&_[role=listbox]]:min-w-0">
+          <FilterDropdown<MarketListingSort>
+            id={sortId}
+            label={locale === "de" ? "Sortierung" : "Saralash"}
+            compact
+            value={initialSort}
+            onChange={setSort}
+            options={[
+              { value: "newest", label: locale === "de" ? "Neueste zuerst" : "Eng yangilari" },
+              { value: "oldest", label: locale === "de" ? "Älteste zuerst" : "Eng eskilari" },
+              { value: "price_asc", label: locale === "de" ? "Preis aufsteigend" : "Narx: arzonidan" },
+              { value: "price_desc", label: locale === "de" ? "Preis absteigend" : "Narx: qimmatidan" },
+            ]}
+          />
         </div>
-        <div className="inline-flex overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+        <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 dark:border-[var(--uzde-home-border,#292e36)]">
           <button type="button" aria-label={locale === "de" ? "Kachelansicht" : "Kartochka ko‘rinishi"} aria-pressed={view === "grid"} onClick={() => setView("grid")} className={`flex min-h-11 min-w-11 items-center justify-center ${view === "grid" ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-800 dark:text-white" : ""}`}><Icon name="grid"/></button>
           <button type="button" aria-label={locale === "de" ? "Listenansicht" : "Ro‘yxat ko‘rinishi"} aria-pressed={view === "list"} onClick={() => setView("list")} className={`flex min-h-11 min-w-11 items-center justify-center ${view === "list" ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-800 dark:text-white" : ""}`}><Icon name="list"/></button>
         </div>
       </div>
   );
   return <>
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-300">{total} {resultsLabel}</p>
+    <div className="mt-5 sm:mt-8 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-slate-600 dark:text-slate-300">{total} {locale === "de" && total === 1 ? "Anzeige" : resultsLabel}</p>
       {renderToolbar("market-sort")}
     </div>
-    {visible.length === 0 && <p className="mt-6 rounded-xl border border-slate-200 p-5 text-sm dark:border-slate-700">{locale === "de" ? "Keine gespeicherten Anzeigen auf dieser Seite." : "Ushbu sahifada saqlangan e’lonlar yo‘q."}</p>}
-    <div className={view === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 flex flex-col gap-4"}>
+    {visible.length === 0 && <p className="mt-6 rounded-lg border border-slate-200 p-5 text-sm dark:border-[var(--uzde-home-border,#292e36)]">{locale === "de" ? "Keine gespeicherten Anzeigen auf dieser Seite." : "Ushbu sahifada saqlangan e’lonlar yo‘q."}</p>}
+    <div className={view === "grid" ? "mt-4 grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1800px]:grid-cols-6 min-[2300px]:grid-cols-7" : "mt-4 flex flex-col gap-4"}>
       {visible.map(item => {
         const href = `/${locale}/market/${item.slug}`;
         const selected = favorites.has(item.id);
-        return <article key={item.id} className={`group relative flex overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 ${view === "grid" ? "w-full flex-col" : "w-full flex-col sm:flex-row"}`}>
-          <a href={href} className={`relative block shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 ${view === "grid" ? "aspect-[16/10] w-full" : "aspect-[16/10] w-full sm:aspect-auto sm:w-[38%] sm:min-h-[240px] sm:self-stretch"}`} aria-label={item.title}>
-            {item.coverImageId ? <Image unoptimized fill sizes={view === "grid" ? "(max-width: 640px) 100vw, 340px" : "(max-width: 640px) 100vw, 38vw"} src={`/api/market/images/${item.coverImageId}`} alt={item.title} className={view === "grid" ? "object-cover" : "object-contain"}/> : <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs text-slate-500">{locale === "de" ? "Kein Bild" : "Rasm mavjud emas"}</span>}
-          </a>
-          <button type="button" aria-label={selected ? (locale === "de" ? "Aus Merkliste entfernen" : "Sevimlilardan olib tashlash") : (locale === "de" ? "Zur Merkliste hinzufügen" : "Sevimlilarga qo‘shish")} aria-pressed={selected} onClick={() => toggleFavorite(item.id)}
-            className={`absolute z-10 flex size-10 items-center justify-center rounded-full bg-white shadow-sm focus-visible:outline-2 focus-visible:outline-emerald-600 dark:bg-slate-950 right-3 top-3 ${selected ? "text-rose-600" : "text-slate-800 dark:text-white"}`}><Icon name="heart" filled={selected}/></button>
-          <div className={`flex min-w-0 flex-1 flex-col p-4 sm:p-5 ${view === "list" ? "sm:pl-6" : ""}`}>
-            <p className="line-clamp-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{categoryLabels[item.category]} · {typeLabels[item.listingType]} · {item.cityName}</p>
-            <h2 className="mt-2 line-clamp-2 text-lg font-bold sm:text-xl">{item.title}</h2>
-            <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{item.description}</p>
-            <div className="mt-3 flex flex-col gap-2 text-sm">
-              <span className="inline-flex min-w-0 flex-wrap items-center gap-1 font-bold text-slate-950 dark:text-white"><Icon name="tag"/>{marketPriceCaption(item, locale) ? `${marketPriceCaption(item, locale)}: ` : ""}{formatMarketPrice(item, locale)}</span>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300"><Icon name="pin"/>{item.cityName}</span>
-              <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300" title={locale === "de" ? "Aufrufe" : "Ko‘rishlar"} aria-label={`${locale === "de" ? "Aufrufe" : "Ko‘rishlar"}: ${item.viewCount ?? 0}`}><Icon name="eye"/>{new Intl.NumberFormat(locale === "de" ? "de-DE" : "uz-UZ").format(item.viewCount ?? 0)}</span>
-              {(item.sellerRatingCount ?? 0) > 0 && item.sellerRatingAverage !== null && item.sellerRatingAverage !== undefined && (
-                <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400"
-                  title={locale === "de" ? "Anbieterbewertung" : "Sotuvchi reytingi"}
-                  aria-label={`${locale === "de" ? "Anbieterbewertung" : "Sotuvchi reytingi"}: ${item.sellerRatingAverage.toFixed(1)} / 5, ${item.sellerRatingCount} ${locale === "de" ? "Bewertungen" : "ta baho"}`}>
-                  <Icon name="star" filled />
-                  {item.sellerRatingAverage.toFixed(1)} <span className="text-slate-500 dark:text-slate-400">({item.sellerRatingCount})</span>
-                </span>
-              )}</div>
-            </div>
-            <div className="mt-3 flex min-w-0 items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <PublicUserAvatar name={item.sellerDisplayName} avatarUrl={item.sellerAvatarUrl} size="sm" />
-              <span className="min-w-0 truncate">{item.sellerDisplayName ?? (locale === "de" ? "Privater Anbieter" : "Shaxsiy sotuvchi")}</span>
-            </div>
-            <div className="min-h-4 flex-1" aria-hidden="true" />
-            <a href={href} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-100 px-3 text-center text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-800 dark:text-white dark:hover:bg-emerald-700">{openLabel}<Icon name="arrow"/></a>
+        return <article key={item.id} className={`group relative isolate flex min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:border-emerald-500 focus-within:border-emerald-600 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)] ${view === "grid" ? "flex-col" : "flex-row"}`}>
+          <div className={`relative shrink-0 overflow-hidden bg-slate-100 dark:bg-[#252a31] ${view === "grid" ? "aspect-[4/3] w-full" : "aspect-square w-[34%] max-w-40 sm:max-w-48"}`}>
+            {item.coverImageId ? <Image unoptimized fill sizes={view === "grid" ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw" : "192px"} src={`/api/market/images/${item.coverImageId}`} alt={item.title} className="object-cover"/> : <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs text-slate-500 dark:text-slate-300">{locale === "de" ? "Kein Bild" : "Rasm mavjud emas"}</span>}
+            {item.status === "reserved" && <span className="absolute bottom-2 left-2 rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-950">{locale === "de" ? "Reserviert" : "Band qilingan"}</span>}
           </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1 p-2 sm:p-3">
+            <p className="text-base font-bold leading-tight text-slate-950 dark:text-white sm:text-lg">{formatMarketPrice(item, locale)}</p>
+            <h2 className="line-clamp-2 text-sm font-medium leading-snug text-slate-900 dark:text-slate-100"><a href={href} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-2 focus-visible:outline-emerald-600">{item.title}</a></h2>
+            <p className="line-clamp-1 text-xs text-emerald-700 dark:text-emerald-400">{typeLabels[item.listingType]} · {categoryLabels[item.category]}</p>
+            {view === "list" && <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{item.description}</p>}
+            <p className="mt-auto truncate pt-1 text-xs text-slate-600 dark:text-slate-300">{item.cityName}</p>
+          </div>
+          <button type="button" aria-label={selected ? (locale === "de" ? "Aus Merkliste entfernen" : "Sevimlilardan olib tashlaş") : (locale === "de" ? "Zur Merkliste hinzufügen" : "Sevimlilarga qöşiş")} aria-pressed={selected} onClick={() => toggleFavorite(item.id)}
+            className={`absolute top-2 z-20 flex size-11 items-center justify-center rounded-full bg-white shadow-sm focus-visible:outline-2 focus-visible:outline-emerald-600 dark:bg-[var(--uzde-home-surface,#111419)] ${view === "grid" ? "right-2" : "left-2"} ${selected ? "text-rose-600" : "text-slate-800 dark:text-white"}`}><Icon name="heart" filled={selected}/></button>
         </article>;
       })}
     </div>

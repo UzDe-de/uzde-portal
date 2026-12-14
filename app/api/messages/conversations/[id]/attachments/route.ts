@@ -38,7 +38,7 @@ export async function POST(request: Request, {params}: {params:Promise<{id:strin
    await client.query(`UPDATE conversations SET updated_at=now() WHERE id=$1::bigint`,[id]);
    await client.query("COMMIT");
    // Email delivery must never turn a successfully committed upload into a failed request.
-   await notifyConversationRecipient(id, user.user.id).catch(error => {
+   await notifyConversationRecipient(id, user.user.id, msg.rows[0].id).catch(error => {
      console.error("Messaging notification error", error instanceof Error ? error.message : "unknown error");
    });
    return NextResponse.json({ok:true},{status:201});

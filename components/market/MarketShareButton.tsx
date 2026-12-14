@@ -18,7 +18,7 @@ export default function MarketShareButton({ locale, title }: Props) {
     try { await navigator.clipboard.writeText(url); setCopied(true); }
     catch { window.prompt(locale === "de" ? "Link kopieren:" : "Havolani nusxalang:", url); }
   }
-  return <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/40 p-5 shadow-sm ring-1 ring-slate-100 dark:border-slate-700 dark:from-slate-900 dark:to-slate-950 dark:ring-slate-800">
+  return <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/40 p-5 shadow-sm ring-1 ring-slate-100 dark:border-[var(--uzde-home-border,#292e36)] dark:from-[#191d23] dark:to-[#191d23] dark:ring-[var(--uzde-home-border,#292e36)]">
     <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><MarketDetailIcon name="share" className="h-5 w-5 text-emerald-700" />{locale === "de" ? "Anzeige teilen" : "E’lonni ulashish"}</h2>
     <div className="mt-3 grid grid-cols-3 gap-2">
       {channels.map(channel => <a
@@ -26,7 +26,7 @@ export default function MarketShareButton({ locale, title }: Props) {
         href={channel.href}
         target={channel.href.startsWith("https") ? "_blank" : undefined}
         rel={channel.href.startsWith("https") ? "noopener noreferrer" : undefined}
-        className="flex min-w-0 min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2 text-center font-medium shadow-sm hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900"
+        className="flex min-w-0 min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2 text-center font-medium shadow-sm hover:border-emerald-400 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)]"
       >
         {channel.label === "Email"
           ? <MarketDetailIcon name="mail" className="h-5 w-5 text-sky-600" />

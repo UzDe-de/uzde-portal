@@ -14,8 +14,8 @@ export function formatMarketLocation(city: string, state: string): string {
 export function formatMarketPrice(item: DisplayListing, locale: Locale): string {
   if (item.listingType === "giveaway") return locale === "de" ? "Kostenlos" : "Bepul";
   if (item.priceAmount === null) return locale === "de" ? "Preis auf Anfrage" : "Narx kelishiladi";
-  const amount = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(Number(item.priceAmount));
-  return item.priceType === "negotiable" ? `${amount} · ${locale === "de" ? "VB" : "Kelishiladi"}` : amount;
+  const amount = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(Number(item.priceAmount)) ? 0 : 2, maximumFractionDigits: 2 }).format(Number(item.priceAmount));
+  return item.priceType === "negotiable" ? `${amount}${locale === "de" ? " VB" : " · Kelişiladi"}` : amount;
 }
 
 export function marketPriceCaption(item: DisplayListing, locale: Locale): string {

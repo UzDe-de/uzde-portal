@@ -1,5 +1,10 @@
 "use client";
-import MarketCategoryField from "@/components/market/MarketCategoryField";
+import MarketFormPreview from "./MarketFormPreview";
+import FormDropdown from "./MarketFormDropdown";
+import { marketCategories, marketCategoryLabels } from "@/lib/market/market-category";
+import { Tag, ShoppingBag, Gift, ImagePlus } from "lucide-react";
+import styles from "./CreateMarketForm.module.css";
+
 import Image from "next/image";
 
 
@@ -52,14 +57,27 @@ async function marketRequestError(response: Response, step: string): Promise<Err
   return new Error(`${step}: ${body?.error ?? `HTTP ${response.status}`} (${response.status})`);
 }
 
-const control = "min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
+const control = "min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)] dark:text-white";
 
 export default function CreateMarketForm({ locale }: Props) {
   const [state, action, pending] = useActionState(createMarketDraftAction, initialState);
   const router = useRouter();
+  const [preview, setPreview] = useState(initialState.values);
+  const [previewCity, setPreviewCity] = useState("");
+  const [previousValues, setPreviousValues] = useState(state.values);
+  if (previousValues !== state.values) {
+    setPreviousValues(state.values);
+    setPreview(state.values);
+  }
+  function updatePreview<K extends keyof typeof initialState.values>(key: K, value: (typeof initialState.values)[K]) {
+    setPreview(previous => ({ ...previous, [key]: value }));
+  }
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
-  useEffect(() => () => previews.forEach(url => URL.revokeObjectURL(url)), [previews]);
+  const previewUrls = useRef<string[]>([]);
+  useEffect(() => () => {
+    previewUrls.current.forEach(url => URL.revokeObjectURL(url));
+  }, []);
   useEffect(() => { if (!state.error) return; const target = document.getElementById(state.errorField ?? "market-form-error"); target?.scrollIntoView({ behavior: "smooth", block: "center" }); if (target instanceof HTMLElement) target.focus({ preventScroll: true }); }, [state.error, state.revision, state.errorField]);
   const [progress, setProgress] = useState("");
   const [uploadError, setUploadError] = useState("");
@@ -107,39 +125,28 @@ export default function CreateMarketForm({ locale }: Props) {
   } : {
     type: "E’lon turi", city: "Shahar", title: "Sarlavha", description: "Tavsif", price: "Narx (EUR)", save: "E’lonni joylashtirish", saving: "Saqlanmoqda…", select: "Tanlang", sell: "Sotaman", buy: "Sotib olaman", giveaway: "Bepul beraman", note: "Avval qoralamani saqlang. Keyingi bosqichda 5 tagacha rasm yuklab, e’lonni nashr qilishingiz mumkin.",
   };
-  return <form action={action} className="space-y-5" noValidate>
+  return <form action={action} className={styles.form} noValidate>
     <input type="hidden" name="flow" value="inline" />
     <input type="hidden" name="locale" value={locale} />
     {state.error && <p id="market-form-error" tabIndex={-1} role="alert" className="rounded-xl border border-red-300 p-3 text-red-700 dark:text-red-300">{state.error}</p>}
-    <div><label htmlFor="market-type" className="mb-2 block font-semibold">{t.type}</label><div className="relative"><select id="market-type" name="listingType" defaultValue={state.values.listingType} required disabled={pending} className={`${control} appearance-none pr-14`}><option value="" disabled>{t.select}</option><option value="sell">{t.sell}</option><option value="buy">{t.buy}</option><option value="giveaway">{t.giveaway}</option></select><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-6 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-300"><path d="m6 9 6 6 6-6" /></svg></div></div>
-    <div>
-      <label htmlFor="market-language" className="mb-2 block font-semibold">{locale === "de" ? "Sprache der Anzeige" : "E’lon tili"}</label>
-      <div className="relative">
-        <select id="market-language" name="contentLanguage" defaultValue={state.values.contentLanguage} required disabled={pending} className={`${control} appearance-none pr-14`}>
-          <option value="uz">O‘zbekcha</option>
-          <option value="de">Deutsch</option>
-        </select>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-6 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-300"><path d="m6 9 6 6 6-6" /></svg>
+    <div className={styles.fields}>
+    <fieldset className="space-y-2" disabled={pending || working}>
+      <legend className="font-semibold">{t.type}</legend>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {([{value: "sell", label: t.sell, Icon: Tag}, {value: "buy", label: t.buy, Icon: ShoppingBag}, {value: "giveaway", label: t.giveaway, Icon: Gift}]).map(({value, label, Icon}, i) => <label key={value} className={styles.typeChoice}>
+          <input id={i === 0 ? "market-type" : `market-type-${value}`} type="radio" name="listingType" value={value} defaultChecked={state.values.listingType === value} onChange={() => updatePreview("listingType", value)} required />
+          <Icon aria-hidden="true" size={20} /><span>{label}</span>
+        </label>)}
       </div>
+    </fieldset>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <FormDropdown key={`category-${state.revision}`} id="market-category" name="category" label={locale === "de" ? "Kategorie" : "Kategoriya"} initial={state.values.category} onValue={value => updatePreview("category", value)} options={marketCategories.map(value => ({value, label: marketCategoryLabels[locale][value]}))} disabled={pending || working} />
+      <FormDropdown key={`language-${state.revision}`} id="market-language" name="contentLanguage" label={locale === "de" ? "Sprache der Anzeige" : "E’lon tili"} initial={state.values.contentLanguage} options={[{value:"uz",label:"Özbekça"},{value:"de",label:"Deutsch"}]} disabled={pending || working} />
     </div>
-    <MarketCategoryField locale={locale} value={state.values.category as import("@/lib/market/market-category").MarketCategory} disabled={pending} />
-    <MarketCityCombobox initialId={state.values.locationId} locale={locale} disabled={pending} />
-    <div><label htmlFor="market-title" className="mb-2 block font-semibold">{t.title}</label><input id="market-title" name="title" defaultValue={state.values.title} required disabled={pending} className={control} /></div>
-    <div><label htmlFor="market-description" className="mb-2 block font-semibold">{t.description}</label><textarea id="market-description" name="description" defaultValue={state.values.description} minLength={20} maxLength={10000} rows={7} required disabled={pending} className={control} /></div>
-    <div><label htmlFor="market-price" className="mb-2 block font-semibold">{t.price}</label><input id="market-price" name="priceAmount" defaultValue={state.values.priceAmount} inputMode="decimal" placeholder="9,99" disabled={pending} aria-describedby="market-price-help" className={control} /><p id="market-price-help" className="mt-1 text-sm text-slate-600 dark:text-slate-300">{locale === "de" ? "Zum Beispiel 9,99 oder 999. Komma für Cent, Punkt nur für Tausender." : "Masalan: 9,99 yoki 999. Ti­yin uchun vergul, nuqta faqat minglik uchun."}</p>{state.errorField === "market-price" && <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">{state.error}</p>}</div>
-    <fieldset id="market-price-type" className="space-y-2"><legend className="font-semibold">{locale === "de" ? "Preisart" : "Narx turi"}</legend><div className="flex flex-wrap gap-4"><label><input type="radio" name="priceType" value="fixed" defaultChecked={state.values.priceType !== "negotiable"} /> {locale === "de" ? "Festpreis" : "Qat’iy narx (Festpreis)"}</label><label><input type="radio" name="priceType" value="negotiable" defaultChecked={state.values.priceType === "negotiable"} /> {locale === "de" ? "VB (verhandelbar)" : "Kelishiladi"}</label></div></fieldset>
-    <details className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-      <summary className="cursor-pointer font-semibold">
-        {locale === "de" ? "Weitere Kontaktmöglichkeiten (optional)" : "Qo‘shimcha bog‘lanish usullari (ixtiyoriy)"}
-      </summary>
-      <p className="mt-3 mb-4 text-sm text-slate-600 dark:text-slate-300">
-        {locale === "de"
-          ? "Interessenten können Sie direkt über die Nachrichtenfunktion der Plattform kontaktieren. Telegram, WhatsApp, Telefon und E-Mail sind freiwillig."
-          : "Xaridorlar sizga platformaning xabarlar tizimi orqali yozishi mumkin. Telegram, WhatsApp, telefon va email kiritish ixtiyoriy."}
-      </p>
-      <MarketContactFields locale={locale} values={state.values} disabled={pending} />
-    </details>
-    <div><label htmlFor="market-new-images" className="mb-2 block font-semibold">{locale === "de" ? "Bilder" : "Rasmlar"}</label>
+    <MarketCityCombobox initialId={state.values.locationId} onPreviewLocation={setPreviewCity} locale={locale} disabled={pending} />
+    <h2 className={styles.section}>{locale === "de" ? "Bilder" : "Rasmlar"}</h2>
+    <div className={styles.upload}>
+      <label htmlFor="market-new-images" className={styles.uploadLabel}><ImagePlus aria-hidden="true" size={26} /><span>{locale === "de" ? "Bilder hinzufügen" : "Rasm qöşiş"}</span></label>
       <input id="market-new-images" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={pending || working || Boolean(state.createdId)} onChange={event => {
         const next = Array.from(event.target.files ?? []);
         const additions = next.filter(file => !files.some(existing =>
@@ -150,14 +157,16 @@ export default function CreateMarketForm({ locale }: Props) {
           event.target.value = ""; return;
         }
         setUploadError("");
+        const urls = additions.map(file => URL.createObjectURL(file));
+        previewUrls.current = [...previewUrls.current, ...urls];
+        setPreviews(previewUrls.current);
         setFiles(previous => [...previous, ...additions]);
-        setPreviews(previous => [...previous, ...additions.map(file => URL.createObjectURL(file))]);
         event.target.value = "";
-      }} className={control} />
+      }} className={styles.fileInput} />
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">JPG, PNG, WebP, HEIC · {files.length}/5 {locale === "de" ? "Bilder ausgewählt" : "rasm tanlandi"} · 30 MiB</p>
     </div>
     {previews.length > 0 && <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">{previews.map((src, i) =>
-      <div key={src} className="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+      <div key={src} className="relative overflow-hidden rounded-xl border border-slate-200 dark:border-[var(--uzde-home-border,#292e36)]">
         <Image src={src} alt={`${locale === "de" ? "Bild" : "Rasm"} ${i + 1}`} width={160} height={160} unoptimized className="aspect-square w-full object-cover" />
         <p className="truncate px-2 py-1 text-xs">{files[i]?.name}</p>
         {!pending && !working && !state.createdId && <button
@@ -166,8 +175,10 @@ export default function CreateMarketForm({ locale }: Props) {
           title={locale === "de" ? "Bild entfernen" : "Rasmni o‘chirish"}
           className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/85 text-xl font-bold text-white shadow-sm hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           onClick={() => {
+            URL.revokeObjectURL(src);
+            previewUrls.current = previewUrls.current.filter(url => url !== src);
+            setPreviews(previewUrls.current);
             setFiles(previous => previous.filter((_, index) => index !== i));
-            setPreviews(previous => previous.filter((_, index) => index !== i));
             setUploadError("");
           }}
         >×</button>}
@@ -175,7 +186,27 @@ export default function CreateMarketForm({ locale }: Props) {
     )}</div>}
     {progress && <p role="status">{locale === "de" ? "Bild wird verarbeitet" : "Rasm qayta ishlanmoqda"}: {progress}</p>}
     {uploadError && <p role="alert" className="text-red-700 dark:text-red-300">{uploadError} {state.createdId && <a className="underline" href={`/market/${state.createdId}/edit`}>{locale === "de" ? "Entwurf bearbeiten und fortsetzen" : "Qoralamani tahrirlab davom etish"}</a>}</p>}
+    <h2 className={styles.section}>{locale === "de" ? "Anzeigendetails" : "E’lon ma’lumotlari"}</h2>
+    <div><label htmlFor="market-title" className="mb-2 block font-semibold">{t.title}</label><input id="market-title" name="title" defaultValue={state.values.title} onChange={event => updatePreview("title", event.target.value)} required disabled={pending} className={control} /></div>
+    <div><label htmlFor="market-description" className="mb-2 block font-semibold">{t.description}</label><textarea id="market-description" name="description" defaultValue={state.values.description} onChange={event => updatePreview("description", event.target.value)} minLength={20} maxLength={10000} rows={5} required disabled={pending} className={control} /></div>
+    <div className="grid gap-4 sm:grid-cols-2">
+    <div><label htmlFor="market-price" className="mb-2 block font-semibold">{t.price}</label><input id="market-price" name="priceAmount" defaultValue={state.values.priceAmount} onChange={event => updatePreview("priceAmount", event.target.value)} inputMode="decimal" placeholder="9,99" disabled={pending} aria-describedby="market-price-help" className={control} /><p id="market-price-help" className="mt-1 text-sm text-slate-600 dark:text-slate-300">{locale === "de" ? "Zum Beispiel 9,99 oder 999. Komma für Cent, Punkt nur für Tausender." : "Masalan: 9,99 yoki 999. Ti­yin uchun vergul, nuqta faqat minglik uchun."}</p>{state.errorField === "market-price" && <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">{state.error}</p>}</div>
+    <fieldset id="market-price-type" className="space-y-2"><legend className="font-semibold">{locale === "de" ? "Preisart" : "Narx turi"}</legend><div className="flex flex-wrap gap-4"><label><input type="radio" name="priceType" value="fixed" defaultChecked={state.values.priceType !== "negotiable"} onChange={() => updatePreview("priceType", "fixed")} /> {locale === "de" ? "Festpreis" : "Qat’iy narx"}</label><label><input type="radio" name="priceType" value="negotiable" defaultChecked={state.values.priceType === "negotiable"} onChange={() => updatePreview("priceType", "negotiable")} /> {locale === "de" ? "VB (verhandelbar)" : "Kelişiladi"}</label></div></fieldset>
+    </div>
+    <details className="rounded-xl border border-slate-200 p-4 dark:border-[var(--uzde-home-border,#292e36)]">
+      <summary className="cursor-pointer font-semibold">
+        {locale === "de" ? "Weitere Kontaktmöglichkeiten (optional)" : "Qo‘shimcha bog‘lanish usullari (ixtiyoriy)"}
+      </summary>
+      <p className="mt-3 mb-4 text-sm text-slate-600 dark:text-slate-300">
+        {locale === "de"
+          ? "Interessenten können Sie direkt über die Nachrichtenfunktion der Plattform kontaktieren. Telegram, WhatsApp, Telefon und E-Mail sind freiwillig."
+          : "Xaridorlar sizga platformaning xabarlar tizimi orqali yozishi mumkin. Telegram, WhatsApp, telefon va email kiritish ixtiyoriy."}
+      </p>
+      <MarketContactFields locale={locale} values={state.values} disabled={pending} optional />
+    </details>
     <p role="status" aria-live="polite">{pending ? (locale === "de" ? "Anzeige wird geprüft…" : "E’lon tekshirilmoqda…") : working ? (locale === "de" ? "Bilder werden hochgeladen und Anzeige veröffentlicht…" : "Rasmlar yuklanmoqda va e’lon joylashtirilmoqda…") : null}</p>
     <button disabled={pending || working || Boolean(state.createdId)} className="min-h-12 rounded-xl bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50">{pending ? t.saving : t.save}</button>
+    </div>
+    <MarketFormPreview locale={locale} preview={preview} city={previewCity} imageUrl={previews[0]} />
   </form>;
 }

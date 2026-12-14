@@ -2,10 +2,13 @@ import { formatMarketLocation, formatMarketPrice, marketPriceCaption } from "@/l
 import { localizeMarketListings } from "@/lib/market/market-translation";
 import { getMarketSellerRatingSummary } from "@/lib/market/market-seller-ratings";
 import { marketCategoryLabels } from "@/lib/market/market-category";
+import { countOwnActiveMarketListings } from "@/lib/market/market-contribution-repository";
+import MarketOwnerPanel from "@/components/market/MarketOwnerPanel";
 import MarketViewTracker from "@/components/market/MarketViewTracker";
 import MarketImageGallery from "@/components/market/MarketImageGallery";
+import MarketFavoriteButton from "@/components/market/MarketFavoriteButton";
 import MarketContactLinks from "@/components/market/MarketContactLinks";
-import MarketShareButton from "@/components/market/MarketShareButton";
+import ShareButton from "@/components/shared/ShareButton";
 import MarketReportForm from "@/components/market/MarketReportForm";
 import Image from "next/image";
 import MarketDetailIcon from "@/components/market/MarketDetailIcon";
@@ -18,7 +21,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Link } from "@/i18n/navigation";
 import { getReadyMarketImagesForPublishedListing } from "@/lib/market/market-image-repository";
-import { getPublishedMarketListingBySlug, getMarketSellerForPublishedListing, getRelatedMarketListings, getMarketListingViewCount } from "@/lib/market/market-repository";
+import { getPublishedMarketListingBySlug, getMarketSellerForPublishedListing, getRelatedMarketListings, getMarketListingViewCount, getOwnMarketConversationCount } from "@/lib/market/market-repository";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ original?: string }> };
@@ -62,19 +65,28 @@ export default async function MarketDetailPage({ params, searchParams }: Props) 
   ]);
   const currentUser = await getCurrentPublicUser();
   const isOwnListing = Boolean(seller && currentUser?.user.id === seller.userId);
-  const sellerRating = seller ? await getMarketSellerRatingSummary(seller.userId) : null;
+  const [conversations, listingCount] = isOwnListing && currentUser ? await Promise.all([
+    getOwnMarketConversationCount(item.id, currentUser.user.id),
+    countOwnActiveMarketListings(currentUser.user.id),
+  ]) : [0, 0];
+  const sellerRating = seller && !isOwnListing ? await getMarketSellerRatingSummary(seller.userId) : null;
   const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "uz-UZ", { day: "numeric", month: "long", year: "numeric" });
   const published = dateFormat.format(new Date(item.publishedAt));
   const joined = seller ? dateFormat.format(new Date(seller.joinedAt)) : null;
   const related = await localizeMarketListings(relatedOriginal, locale);
-  const price = formatMarketPrice(item, locale);
-  return <div className="min-h-screen bg-white text-slate-950 dark:bg-slate-950 dark:text-white">
+  return <div className="min-h-screen bg-[var(--uzde-editorial-bg)] text-[var(--text-primary)] dark:bg-[var(--uzde-home-surface,#111419)]">
     <Header />
-    <MarketViewTracker listingId={item.id} />
-    <main className="mx-auto max-w-6xl px-5 pb-20 pt-32 sm:px-8">
-      <Link href="/market" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">← {t.back}</Link>
-      <p className="mt-7 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{marketCategoryLabels[locale][item.category]} · {t[item.listingType]} · {formatMarketLocation(item.cityName, item.stateName)}</p>
-      <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{item.title}</h1>
+    {!isOwnListing && <MarketViewTracker listingId={item.id} />}
+    <main data-market-theme className="mx-auto w-full max-w-[var(--uzde-layout-width)] px-[clamp(16px,3.3vw,112px)] pb-28 pt-28">
+      <nav className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300" aria-label={locale === "de" ? "Brotkrumennavigation" : "Sahifa yo‘li"}><Link href="/market" className="font-semibold hover:underline">← {t.back}</Link><span aria-hidden="true">/</span><span>{marketCategoryLabels[locale][item.category]}</span></nav>
+      <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,17fr)_minmax(0,8fr)] xl:gap-8">
+        <div className="min-w-0">
+          <div className="[&>section]:mt-0">
+            <MarketImageGallery images={images} title={item.title} locale={locale} />
+          </div>
+          <section className="mt-5 rounded-[12px] bg-white p-5 dark:bg-[var(--uzde-home-card,#191d23)] sm:p-6">
+      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{marketCategoryLabels[locale][item.category]} · {t[item.listingType]} · {formatMarketLocation(item.cityName, item.stateName)}</p>
+      <h1 className="mt-2 text-2xl font-semibold leading-tight sm:text-3xl">{item.title}</h1>
       {item.status === "reserved" && <p className="mt-3 inline-flex rounded-lg bg-amber-100 px-3 py-2 text-sm font-bold text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">{locale === "de" ? "Reserviert" : "Band qilingan"}</p>}
       {translated && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
         <span className="text-slate-600 dark:text-slate-300">{showOriginal
@@ -87,26 +99,33 @@ export default async function MarketDetailPage({ params, searchParams }: Props) 
             : (locale === "de" ? "Original anzeigen" : "Asl matnni ko‘rsatish")}
         </Link>
       </div>}
-      <p className="mt-3 inline-flex items-center gap-2 text-2xl font-bold text-emerald-700 dark:text-emerald-400"><MarketDetailIcon name="tag" className="h-6 w-6" /><span>{marketPriceCaption(item, locale) && <span className="block text-sm font-medium text-slate-600 dark:text-slate-300">{marketPriceCaption(item, locale)}</span>}{price}</span></p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-3xl font-semibold leading-tight text-emerald-700 dark:text-emerald-400">{formatMarketPrice({ ...item, priceType: "fixed" }, locale)}</span>
+              {item.listingType !== "giveaway" && item.priceAmount !== null && item.priceType === "negotiable" && <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{locale === "de" ? "VB" : "Kelişiladi"}</span>}
+              {!isOwnListing && <div className="ml-auto lg:hidden"><ShareButton locale={locale} title={item.title} shareUrl={`https://uzde.de/${locale}/market/${item.slug}`} variant="guide" iconOnly ariaLabel={locale === "de" ? "Anzeige teilen" : "E’lonni ulaşiş"} /></div>}
+            </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-600 dark:text-slate-300">
         <span className="inline-flex items-center gap-2"><MarketDetailIcon name="calendar" className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{locale === "de" ? "Veröffentlicht am" : "Joylangan sana"}: {published}</span>
         <span className="inline-flex items-center gap-2"><MarketDetailIcon name="pin" className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{formatMarketLocation(item.cityName, item.stateName)}</span>
         <span className="inline-flex items-center gap-2"><MarketDetailIcon name="eye" className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />{views.toLocaleString(locale === "de" ? "de-DE" : "uz-UZ")} {locale === "de" ? "Aufrufe" : "marta ko‘rilgan"}</span>
       </div>
-      <div className="mt-7 grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
-          <div className="[&>section]:mt-0">
-            <MarketImageGallery images={images} title={item.title} locale={locale} />
-          </div>
-          <section className="mt-7 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm ring-1 ring-slate-100 dark:border-slate-700 dark:from-slate-900 dark:to-slate-950 dark:ring-slate-800">
+          </section>
+          <section className="mt-4 rounded-[12px] bg-white p-5 dark:bg-[var(--uzde-home-card,#191d23)] sm:p-6">
             <h2 className="flex items-center gap-2 text-lg font-bold"><MarketDetailIcon name="file" className="h-5 w-5 text-emerald-700" />{locale === "de" ? "Beschreibung" : "Tavsif"}</h2>
             <p className="mt-3 whitespace-pre-line break-words leading-normal text-slate-700 dark:text-slate-200">{item.description}</p>
           </section>
         </div>
-        <aside className="space-y-4 lg:sticky lg:top-28" aria-label={locale === "de" ? "Anbieter und Aktionen" : "Sotuvchi va amallar"}>
-          <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/50 p-5 shadow-sm ring-1 ring-slate-100 dark:border-slate-700 dark:from-slate-900 dark:to-slate-950 dark:ring-slate-800">
-            <h2 className="flex items-center gap-2 text-lg font-bold"><MarketDetailIcon name="user" className="h-5 w-5 text-emerald-700" />{locale === "de" ? "Anbieter" : "E’lon egasi"}</h2>
-            {seller ? <Link href={`/market/sellers/${seller.userId}`} className="mt-4 flex items-center gap-3 rounded-xl transition hover:bg-emerald-50 dark:hover:bg-slate-800" aria-label={locale === "de" ? "Alle Anzeigen dieses Anbieters" : "Sotuvchining barcha e’lonlari"}><PublicUserAvatar name={seller.displayName} avatarUrl={seller.avatarUrl} size="md" /><p className="font-semibold">{seller?.displayName ?? (locale === "de" ? "Privater Anbieter" : "Shaxsiy sotuvchi")}</p><span className="ml-auto text-emerald-700">→</span></Link> : <div className="mt-4 text-sm text-slate-500">{locale === "de" ? "Anbieter nicht verfügbar" : "Sotuvchi ma’lumoti mavjud emas"}</div>}
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-28" aria-label={locale === "de" ? "Anbieter und Aktionen" : "Sotuvchi va amallar"}>
+          {isOwnListing ? (
+            <MarketOwnerPanel item={item} locale={locale} views={views} conversations={conversations} listingCount={listingCount} published={published} />
+          ) : (<>
+            {item.status === "reserved" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">{locale === "de" ? "Diese Anzeige ist derzeit reserviert." : "Bu e’lon hozir band qilingan."}</p> : <div className="[&>section]:mt-0"><MarketContactLinks contact={item} title={item.title} locale={locale} messaging={seller ? { listingId: item.id } : undefined} /></div>}
+          <MarketFavoriteButton listingId={item.id} locale={locale} />
+          <div className="hidden lg:block [&>div]:w-full [&>div>button]:w-full [&>div>button]:justify-center [&>div>button]:rounded-[10px]"><ShareButton locale={locale} title={item.title} shareUrl={`https://uzde.de/${locale}/market/${item.slug}`} variant="guide" ariaLabel={locale === "de" ? "Anzeige teilen" : "E’lonni ulaşiş"} /></div>
+          <section className="rounded-[12px] border border-[var(--border)] bg-white p-5 dark:bg-[var(--uzde-home-card,#191d23)] sm:p-6">
+            <h2 className="flex items-center gap-2 text-base font-semibold"><MarketDetailIcon name="user" className="h-5 w-5 text-emerald-700" />{locale === "de" ? "Anbieter" : "E’lon egasi"}</h2>
+            {seller ? <Link href={`/market/sellers/${seller.userId}`} className="mt-4 flex items-center gap-3 rounded-xl transition hover:bg-emerald-50 dark:hover:bg-[#252a31]" aria-label={locale === "de" ? "Alle Anzeigen dieses Anbieters" : "Sotuvchining barcha e’lonlari"}><PublicUserAvatar name={seller.displayName} avatarUrl={seller.avatarUrl} size="md" /><p className="font-semibold">{seller?.displayName ?? (locale === "de" ? "Privater Anbieter" : "Shaxsiy sotuvchi")}</p><span className="ml-auto text-emerald-700">→</span></Link> : <div className="mt-4 text-sm text-slate-500">{locale === "de" ? "Anbieter nicht verfügbar" : "Sotuvchi ma’lumoti mavjud emas"}</div>}
             {seller && sellerRating && <div className="mt-3 flex items-center gap-2 text-sm" aria-label={locale === "de" ? "Anbieterbewertung" : "Sotuvchi reytingi"}>
               <span className="text-amber-500" aria-hidden="true">★</span>
               {sellerRating.average === null
@@ -119,22 +138,15 @@ export default async function MarketDetailPage({ params, searchParams }: Props) 
             {joined && <p className="mt-3 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><MarketDetailIcon name="calendar" className="h-4 w-4 text-emerald-700" />{locale === "de" ? "Mitglied seit" : "Ro‘yxatdan o‘tgan"}: {joined}</p>}
             <p className="mt-3 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><MarketDetailIcon name="pin" className="h-4 w-4 text-emerald-700" />{formatMarketLocation(item.cityName, item.stateName)}</p>
           </section>
-          {isOwnListing ? (
-            <Link href={`/market/${item.id}/edit`} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800">
-              {locale === "de" ? "Anzeige bearbeiten" : "E’lonni tahrirlash"}
-            </Link>
-          ) : (
-            item.status === "reserved" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">{locale === "de" ? "Diese Anzeige ist derzeit reserviert." : "Bu e’lon hozir band qilingan."}</p> : <div className="[&>section]:mt-0"><MarketContactLinks contact={item} title={item.title} locale={locale} messaging={seller ? { listingId: item.id } : undefined} /></div>
-          )}
-          <MarketShareButton locale={locale} title={item.title} />
           <MarketReportForm locale={locale} slug={item.slug} listingId={item.id} />
+          </>)}
         </aside>
       </div>
-      {related.length > 0 && <section className="mt-14 border-t border-slate-200 pt-8 dark:border-slate-800">
+      {related.length > 0 && <section className="mt-14 border-t border-slate-200 pt-8 dark:border-[var(--uzde-home-border,#292e36)]">
         <h2 className="text-xl font-bold sm:text-2xl">{locale === "de" ? "Ähnliche Anzeigen" : "O‘xshash e’lonlar"}</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {related.map(other => <Link key={other.id} href={`/market/${other.slug}`} className="group overflow-hidden rounded-2xl border border-slate-200 transition hover:shadow-md dark:border-slate-800">
-            <div className="relative aspect-[4/3] bg-slate-100 dark:bg-slate-800">
+          {related.map(other => <Link key={other.id} href={`/market/${other.slug}`} className="group overflow-hidden rounded-[12px] border border-[var(--border)] bg-white transition hover:border-emerald-500 dark:bg-[var(--uzde-home-card,#191d23)]">
+            <div className="relative aspect-[4/3] bg-slate-100 dark:bg-[#252a31]">
               {other.coverImageId ? <Image unoptimized fill sizes="(max-width: 640px) 100vw, 280px" src={`/api/market/images/${other.coverImageId}`} alt={other.title} className="object-cover" /> : <span className="flex h-full items-center justify-center text-sm text-slate-500">{locale === "de" ? "Kein Bild" : "Rasm yo‘q"}</span>}
             </div>
             <div className="p-4"><h3 className="line-clamp-2 font-semibold group-hover:text-emerald-700">{other.title}</h3>

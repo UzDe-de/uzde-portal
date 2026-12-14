@@ -12,7 +12,7 @@ export default function MarketSellerRatingForm({
     rateMarketSellerAction, { ok: false, message: "" },
   );
   const de = locale === "de";
-  return <form action={action} className="mt-5 rounded-xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700 dark:bg-slate-900/70">
+  return <form action={action} className="mt-5 rounded-xl border border-slate-200 bg-white/80 p-4 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)]">
     <p className="font-semibold">{de ? "Anbieter bewerten" : "Sotuvchini baholash"}</p>
     <input type="hidden" name="sellerId" value={sellerId} />
     <input type="hidden" name="rating" value={rating} />

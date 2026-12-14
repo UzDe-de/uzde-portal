@@ -1,0 +1,24 @@
+ .form { display: grid; gap: 20px; }
+.form :global(input:not([type="radio"]):not([type="hidden"]):not([type="file"])), .form :global(textarea) { border-radius: 10px; }
+.dropdown :global(button[aria-haspopup="listbox"]) { min-height: 48px; border: 1px solid var(--border-strong); border-radius: 10px; }
+.dropdown :global([id$="-label"]) { font-size: 0.875rem; color: var(--text-primary); }
+.typeChoice { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; background: var(--uzde-editorial-bg); }
+.typeChoice:has(input:checked) { border-color: var(--accent, #059669); color: var(--accent, #059669); }
+.typeChoice input { accent-color: #059669; }
+.section { border-top: 1px solid var(--border); padding-top: 18px; font-size: 1.15rem; font-weight: 600; }
+.upload { position: relative; border: 1px dashed var(--border-strong); border-radius: 12px; padding: 24px; text-align: center; }
+.uploadLabel { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+.fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.upload:focus-within { outline: 2px solid #059669; outline-offset: 3px; }
+.upload:has(input:disabled) { opacity: .55; }
+
+.form { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.fields { display: grid; gap: 20px; min-width: 0; }
+.preview { display: grid; gap: 14px; min-width: 0; }
+.previewCard { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: white; }
+:global(html.dark) .previewCard { background: #191d23; }
+.previewImage { position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; background: var(--uzde-editorial-bg); color: var(--text-secondary); }
+:global(html.dark) .previewImage { background: #111419; }
+.previewBody { display: grid; gap: 12px; padding: 20px; overflow-wrap: anywhere; }
+.previewBody > p { max-height: 12rem; overflow: auto; }
+@media (min-width: 1024px) { .form { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(32px, 4vw, 80px); } .preview { position: sticky; top: 120px; max-width: 680px; width: 100%; justify-self: center; } }

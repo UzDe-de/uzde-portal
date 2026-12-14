@@ -10,8 +10,14 @@ export type OwnMarketListing = Readonly<{
   title: string;
   listingType: MarketListingType;
   status: "draft" | "published" | "reserved" | "hidden" | "closed" | "removed";
+  expired: boolean;
   cityName: string;
   createdAt: string;
+  priceAmount: string | null;
+  priceType: MarketPriceType;
+  coverImageId: string | null;
+  viewCount: number;
+  conversationCount: number;
 }>;
 
 export async function createMarketDraft(input: {
@@ -51,10 +57,17 @@ export async function createMarketDraft(input: {
 export async function getOwnMarketListings(userId: string): Promise<ReadonlyArray<OwnMarketListing>> {
   const result = await getDb().query<{
     id: string; slug: string; title: string; listing_type: MarketListingType;
-    status: OwnMarketListing["status"]; city_name: string; created_at: Date | string;
+    status: OwnMarketListing["status"]; expired: boolean; city_name: string; created_at: Date | string;
+    price_amount: string | null; price_type: MarketPriceType; cover_image_id: string | null; view_count: string; conversation_count: string;
   }>(
     `SELECT m.id::text, m.slug, m.title, m.listing_type, m.status,
-            l.city_name, m.created_at
+            (m.status IN ('published', 'reserved') AND COALESCE(m.expires_at <= NOW(), false)) AS expired,
+            l.city_name, m.created_at, m.price_amount::text, m.price_type,
+            (SELECT i.id::text FROM market_listing_images i WHERE i.listing_id = m.id AND i.status = 'ready'
+              AND m.status IN ('published', 'reserved')
+              ORDER BY i.position, i.id LIMIT 1) AS cover_image_id,
+            (SELECT COUNT(*)::text FROM market_listing_views v WHERE v.listing_id = m.id) AS view_count,
+            (SELECT COUNT(*)::text FROM conversations c WHERE c.market_listing_id = m.id AND c.owner_user_id = $1::bigint) AS conversation_count
      FROM market_listings m
      JOIN locations l ON l.id = m.location_id
      WHERE m.author_user_id = $1::bigint AND m.status <> 'removed'
@@ -63,8 +76,10 @@ export async function getOwnMarketListings(userId: string): Promise<ReadonlyArra
   );
   return result.rows.map((row) => ({
     id: row.id, slug: row.slug, title: row.title,
-    listingType: row.listing_type, status: row.status,
+    listingType: row.listing_type, status: row.status, expired: row.expired,
     cityName: row.city_name,
+    priceAmount: row.price_amount, priceType: row.price_type, coverImageId: row.cover_image_id,
+    viewCount: Number(row.view_count), conversationCount: Number(row.conversation_count),
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
   }));
 }
@@ -73,12 +88,13 @@ export async function changeOwnMarketListingStatus(input: {
   listingId: string;
   authorUserId: string;
   from: "draft" | "published" | "reserved";
-  to: "published" | "reserved";
+  to: "published" | "reserved" | "closed";
 }): Promise<boolean> {
   if (!/^[1-9]\d*$/.test(input.listingId) || !/^[1-9]\d*$/.test(input.authorUserId)) return false;
   if (!((input.from === "draft" && input.to === "published") ||
     (input.from === "published" && input.to === "reserved") ||
-    (input.from === "reserved" && input.to === "published"))) return false;
+    (input.from === "reserved" && input.to === "published") ||
+    ((input.from === "published" || input.from === "reserved") && input.to === "closed"))) return false;
   const result = await getDb().query(
     `UPDATE market_listings m
      SET status = $4, updated_at = NOW(),
@@ -215,5 +231,29 @@ export async function removeOwnMarketListing(input: {
      RETURNING id`,
     [input.listingId, input.authorUserId],
   );
+  return result.rowCount === 1;
+}
+
+export async function countOwnActiveMarketListings(userId: string): Promise<number> {
+  const result = await getDb().query<{ count: string }>(
+    `SELECT COUNT(*)::text AS count FROM market_listings
+     WHERE author_user_id = $1::bigint AND status IN ('published', 'reserved')
+       AND (expires_at IS NULL OR expires_at > NOW())`,
+    [userId],
+  );
+  return Number(result.rows[0].count);
+}
+
+/** Renew only an expired listing belonging to the authenticated owner. */
+export async function renewOwnMarketListing(listingId: string, authorUserId: string): Promise<boolean> {
+  if (![listingId, authorUserId].every(id => /^[1-9]\d{0,18}$/.test(id))) return false;
+  const result = await getDb().query(`UPDATE market_listings m
+    SET status = 'published', published_at = NOW(), updated_at = NOW(),
+        expires_at = NOW() + CASE WHEN m.plan_type = 'pro' THEN INTERVAL '60 days' ELSE INTERVAL '30 days' END
+    WHERE m.id = $1::bigint AND m.author_user_id = $2::bigint
+      AND m.status IN ('published', 'reserved') AND m.expires_at <= NOW()
+      AND EXISTS (SELECT 1 FROM locations l WHERE l.id = m.location_id
+        AND l.status = 'active' AND l.country_code = 'DE' AND l.location_type = 'city')
+    RETURNING m.id`, [listingId, authorUserId]);
   return result.rowCount === 1;
 }

@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { ImagePlus } from "lucide-react";
+import styles from "./CreateMarketForm.module.css";
 
 type Image = { id: string; status: "pending" | "ready"; position: number };
-type Props = { listingId: string; initialImages: Image[]; locale: "uz" | "de" };
+type Props = { listingId: string; initialImages: Image[]; locale: "uz" | "de"; onCoverChange?: (id: string | undefined) => void };
 const LIMIT = 5;
 const MAX_BYTES = 30 * 1024 * 1024;
 const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
-export default function MarketImageManager({ listingId, initialImages, locale }: Props) {
+export default function MarketImageManager({ listingId, initialImages, locale, onCoverChange }: Props) {
   const [images, setImages] = useState(initialImages);
   const [previews, setPreviews] = useState<string[]>([]);
   const previewUrls = useRef<string[]>([]);
@@ -27,6 +29,8 @@ export default function MarketImageManager({ listingId, initialImages, locale }:
       previewUrls.current = [];
     };
   }, []);
+
+  useEffect(() => { onCoverChange?.(images.find(image => image.status === "ready")?.id); }, [images, onCoverChange]);
 
   function clearPreviews() {
     previewUrls.current.forEach(url => URL.revokeObjectURL(url));
@@ -133,21 +137,24 @@ export default function MarketImageManager({ listingId, initialImages, locale }:
     finally { setBusy(false); }
   }
 
-  return <section aria-label={de ? "Bilder verwalten" : "Rasmlarni boshqarish"} className="mt-10 rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
-    <h2 className="text-xl font-bold">{de ? "Bilder" : "Rasmlar"} ({images.length}/{LIMIT})</h2>
-    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{de ? "JPEG, PNG, WebP oder HEIC. Maximal 30 MiB pro Bild. Das erste Bild ist das Titelbild." : "JPEG, PNG, WebP yoki HEIC. Har bir rasm 30 MiB gacha. Birinchi rasm muqova hisoblanadi."}</p>
-    {images.length > 0 && <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">{images.map((item, index) => <div key={item.id} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+  return <section aria-label={de ? "Bilder verwalten" : "Rasmlarni boshqarish"} className={styles.fields}>
+    <h2 className={styles.section}>{de ? "Bilder" : "Rasmlar"}</h2>
+    <div className={styles.upload}>
+      <label htmlFor="market-image-files" className={styles.uploadLabel}><ImagePlus aria-hidden="true" size={26} /><span>{de ? "Bilder hinzufügen" : "Rasm qöşiş"}</span></label>
+      <input ref={input} id="market-image-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={busy || slots === 0} onChange={selectFiles} className={styles.fileInput} />
+      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">JPG, PNG, WebP, HEIC · {images.length}/{LIMIT} {de ? "Bilder ausgewählt" : "rasm tanlandi"} · 30 MiB</p>
+    </div>
+    {images.length > 0 && <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">{images.map((item, index) => <div key={item.id} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-[var(--uzde-home-border,#292e36)]">
       {item.status === "ready" ? <div className="relative aspect-square"><Image unoptimized fill sizes="(max-width: 640px) 50vw, 33vw" src={`/api/market/images/${item.id}`} alt={`${de ? "Bild" : "Rasm"} ${index + 1}`} className="object-cover" /></div> : <div className="flex aspect-square items-center justify-center text-sm">{de ? "Ausstehend" : "Kutilmoqda"}</div>}
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 text-xs"><span>{index === 0 ? (de ? "Titelbild" : "Muqova") : `#${index + 1}`}</span><div className="flex flex-wrap gap-1">
-        <button type="button" disabled={busy || index === 0} onClick={() => move(index, index - 1)} aria-label={de ? `Bild ${index + 1} nach links` : `${index + 1}-rasmni oldinga`} className="min-h-10 rounded-lg border border-slate-300 px-3 disabled:opacity-40 dark:border-slate-600">←</button>
-        <button type="button" disabled={busy || index === images.length - 1} onClick={() => move(index, index + 1)} aria-label={de ? `Bild ${index + 1} nach rechts` : `${index + 1}-rasmni keyinga`} className="min-h-10 rounded-lg border border-slate-300 px-3 disabled:opacity-40 dark:border-slate-600">→</button>
+        <button type="button" disabled={busy || index === 0} onClick={() => move(index, index - 1)} aria-label={de ? `Bild ${index + 1} nach links` : `${index + 1}-rasmni oldinga`} className="min-h-10 rounded-lg border border-slate-300 px-2 disabled:opacity-40 dark:border-[#414750]">←</button>
+        <button type="button" disabled={busy || index === images.length - 1} onClick={() => move(index, index + 1)} aria-label={de ? `Bild ${index + 1} nach rechts` : `${index + 1}-rasmni keyinga`} className="min-h-10 rounded-lg border border-slate-300 px-2 disabled:opacity-40 dark:border-[#414750]">→</button>
         {index > 0 && <button type="button" disabled={busy} onClick={() => void reorder([item, ...images.filter(image => image.id !== item.id)])} className="min-h-10 rounded-lg border border-emerald-700 px-2 font-semibold text-emerald-700 disabled:opacity-40 dark:text-emerald-300">{de ? "Als Titelbild" : "Muqova qilish"}</button>}
       </div><button type="button" disabled={busy} onClick={() => remove(item.id)} className="min-h-10 rounded-lg px-2 font-semibold text-red-700 underline disabled:opacity-50 dark:text-red-300">{de ? "Entfernen" : "O‘chirish"}</button></div>
     </div>)}</div>}
-    {slots > 0 && <div className="mt-5"><label htmlFor="market-image-files" className="mb-2 block font-semibold">{de ? "Bilder auswählen" : "Rasm tanlash"}</label><input ref={input} id="market-image-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={busy} onChange={selectFiles} className="block w-full rounded-xl border border-slate-300 p-3 text-sm dark:border-slate-700" />
       {busy && <p role="status" className="mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">{de ? "Bilder werden automatisch hochgeladen…" : "Rasmlar avtomatik yuklanmoqda…"}</p>}
-      {previews.length > 0 && <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{previews.map((url, index) => <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><Image unoptimized fill sizes="(max-width: 640px) 50vw, 33vw" src={url} alt={`${de ? "Vorschau" : "Oldindan ko‘rish"} ${index + 1}`} className="object-cover" /></div>)}</div>}
-    </div>}
+      {previews.length > 0 && <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">{previews.map((url, index) => <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 dark:border-[var(--uzde-home-border,#292e36)]"><Image unoptimized fill sizes="(max-width: 640px) 50vw, 33vw" src={url} alt={`${de ? "Vorschau" : "Oldindan ko‘rish"} ${index + 1}`} className="object-cover" /></div>)}</div>}
+
     {error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}{message && <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
   </section>;
 }

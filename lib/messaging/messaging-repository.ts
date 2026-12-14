@@ -62,17 +62,17 @@ export async function getConversationMessages(userId: string, conversationId: st
 }
 
 export async function sendMessage(userId: string, conversationId: string, body: string) {
-  if (!validId(conversationId) || body.trim().length < 1 || body.trim().length > 2000) return false;
+  if (!validId(conversationId) || body.trim().length < 1 || body.trim().length > 2000) return null;
   const db=getDb(); const client=await db.connect();
   try {
     await client.query('BEGIN');
-    const inserted=await client.query(`INSERT INTO messages(conversation_id,sender_user_id,body)
+    const inserted=await client.query<{id:string}>(`INSERT INTO messages(conversation_id,sender_user_id,body)
       SELECT id,$2::bigint,$3 FROM conversations WHERE id=$1::bigint
       AND (starter_user_id=$2::bigint OR owner_user_id=$2::bigint)
-      RETURNING id`,[conversationId,userId,body.trim()]);
-    if (!inserted.rowCount) { await client.query('ROLLBACK'); return false; }
+      RETURNING id::text`,[conversationId,userId,body.trim()]);
+    if (!inserted.rows[0]) { await client.query('ROLLBACK'); return null; }
     await client.query('UPDATE conversations SET updated_at=NOW() WHERE id=$1::bigint',[conversationId]);
-    await client.query('COMMIT'); return true;
+    await client.query('COMMIT'); return inserted.rows[0].id;
   } catch(e) {await client.query('ROLLBACK');throw e;} finally {client.release();}
 }
 

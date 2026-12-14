@@ -11,5 +11,5 @@ export const metadata: Metadata = { title: "Market | New listing", robots: { ind
 export default async function NewMarketPage() {
   const locale = (await getLocale()) === "de" ? "de" : "uz";
   await requirePublicUser(locale, "/market/new");
-  return <div className="min-h-screen bg-white text-slate-950 dark:bg-slate-950 dark:text-white"><Header /><main className="mx-auto max-w-3xl px-5 pb-20 pt-32 sm:px-8"><Link href="/market" className="font-semibold text-emerald-700 dark:text-emerald-400">← Market</Link><h1 className="mb-7 mt-6 text-3xl font-bold">{locale === "de" ? "Anzeige erstellen" : "E’lon yaratish"}</h1><CreateMarketForm locale={locale} /></main><Footer /></div>;
+  return <div className="min-h-screen bg-[var(--uzde-editorial-bg)] text-[var(--text-primary)] dark:bg-[var(--uzde-home-surface,#111419)]"><Header /><main data-market-theme className="mx-auto w-full max-w-[var(--uzde-layout-width)] px-[clamp(16px,3.3vw,112px)] pb-28 pt-32"><Link href="/market" className="font-semibold text-emerald-700 dark:text-emerald-400">← Market</Link><h1 className="mb-7 mt-6 text-3xl font-bold">{locale === "de" ? "Anzeige erstellen" : "E’lon joylaş"}</h1><CreateMarketForm locale={locale} /></main><Footer /></div>;
 }

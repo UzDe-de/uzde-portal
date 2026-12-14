@@ -34,10 +34,10 @@ export default async function SellerMarketPage({ params, searchParams }: Props) 
   const listings = await getPublicMarketSellerListings(id, page);
   const name = seller.displayName ?? (locale === "de" ? "Privater Anbieter" : "Shaxsiy sotuvchi");
   const joined = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "uz-UZ", { day: "numeric", month: "long", year: "numeric" }).format(new Date(seller.joinedAt));
-  return <div className="min-h-screen bg-white text-slate-950 dark:bg-slate-950 dark:text-white"><Header />
-    <main className="mx-auto max-w-6xl px-5 pb-20 pt-32 sm:px-8">
+  return <div className="min-h-screen bg-white text-slate-950 dark:bg-[var(--uzde-home-surface,#111419)] dark:text-white"><Header />
+    <main data-market-theme className="mx-auto max-w-6xl px-5 pb-20 pt-32 sm:px-8">
       <Link href="/market" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">← {locale === "de" ? "Zum Marktplatz" : "Barcha e’lonlar"}</Link>
-      <section className="mt-7 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/60 p-6 shadow-sm dark:border-slate-700 dark:from-slate-900 dark:to-slate-950">
+      <section className="mt-7 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/60 p-6 shadow-sm dark:border-[var(--uzde-home-border,#292e36)] dark:from-[#191d23] dark:to-[#191d23]">
         <div className="flex items-center gap-4"><PublicUserAvatar name={name} avatarUrl={seller.avatarUrl} size="lg" />
           <div><h1 className="text-2xl font-bold sm:text-3xl">{name}</h1><p className="mt-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><MarketDetailIcon name="calendar" className="size-4 text-emerald-700" />{locale === "de" ? "Mitglied seit" : "Ro‘yxatdan o‘tgan"}: {joined}</p></div></div>
         <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -54,8 +54,8 @@ export default async function SellerMarketPage({ params, searchParams }: Props) 
       </section>
       <h2 className="mt-9 text-xl font-bold">{locale === "de" ? "Anzeigen dieses Anbieters" : "Sotuvchining e’lonlari"}</h2>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {listings.map(item => <Link key={item.id} href={`/market/${item.slug}`} className="group overflow-hidden rounded-2xl border border-slate-200 shadow-sm transition hover:shadow-md dark:border-slate-700">
-          <div className="relative aspect-[4/3] bg-slate-100 dark:bg-slate-800">{item.coverImageId ? <Image unoptimized fill sizes="(max-width: 640px) 100vw, 380px" src={`/api/market/images/${item.coverImageId}`} alt={item.title} className="object-cover" /> : <div className="flex h-full items-center justify-center text-slate-500">{locale === "de" ? "Kein Bild" : "Rasm yo‘q"}</div>}</div>
+        {listings.map(item => <Link key={item.id} href={`/market/${item.slug}`} className="group overflow-hidden rounded-2xl border border-slate-200 shadow-sm transition hover:shadow-md dark:border-[var(--uzde-home-border,#292e36)]">
+          <div className="relative aspect-[4/3] bg-slate-100 dark:bg-[#252a31]">{item.coverImageId ? <Image unoptimized fill sizes="(max-width: 640px) 100vw, 380px" src={`/api/market/images/${item.coverImageId}`} alt={item.title} className="object-cover" /> : <div className="flex h-full items-center justify-center text-slate-500">{locale === "de" ? "Kein Bild" : "Rasm yo‘q"}</div>}</div>
           <div className="p-4"><h3 className="line-clamp-2 font-bold group-hover:text-emerald-700">{item.title}</h3><p className="mt-2 font-semibold text-emerald-700 dark:text-emerald-400">{item.listingType === "giveaway" ? (locale === "de" ? "Kostenlos" : "Bepul") : item.priceAmount === null ? (locale === "de" ? "Preis auf Anfrage" : "Narx kelishiladi") : new Intl.NumberFormat(locale === "de" ? "de-DE" : "uz-UZ", { style: "currency", currency: "EUR" }).format(Number(item.priceAmount))}</p><p className="mt-2 flex items-center gap-1 text-sm text-slate-500"><MarketDetailIcon name="pin" className="size-4" />{item.cityName}</p></div>
         </Link>)}
       </div>
