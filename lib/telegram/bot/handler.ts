@@ -11,7 +11,12 @@ function normalizePhone(value:string, contact:boolean):string|null {
  return /^\+[1-9][0-9]{6,14}$/.test(phone)?phone:null;
 }
 export async function handleBotMessage(m:BotMessage, updateId:number) {
- const id=m.from.id, text=(m.text??"").trim(), cmd=text.split(/\s+/)[0].split("@")[0].toLowerCase();
+ const id=m.from.id, text=(m.text??"").trim();
+ const [command, payload]=text.split(/\s+/);
+ const baseCmd=command.split("@")[0].toLowerCase();
+ const cmd=baseCmd==="/start" && /^register_\d{1,18}$/.test(payload??"")
+  ? `/${payload}`
+  : baseCmd;
  const firstName=typeof m.from.first_name==="string" ? m.from.first_name.trim().slice(0,128) : "";
  const c=await getDb().connect(); let reply=""; let html=false; let keyboard:object={remove_keyboard:true};
  try {
