@@ -19,7 +19,7 @@ export default function DesktopQuickNavigation() {
   const inactiveClass = "border-[#444444] bg-[#303030]! text-[#F5F5F5]! hover:border-[#777777] hover:bg-[#414141]! hover:text-[#F5F5F5]! focus-visible:text-[#F5F5F5]!";
   const activeClass = "border-[#F1F1F1] bg-[#F1F1F1]! text-[#202020]! hover:bg-white! hover:text-[#202020]! focus-visible:text-[#202020]!";
 
-  if (pathname === "/id" || pathname.startsWith("/id/")) return null;
+  if (pathname === "/id" || pathname.startsWith("/id/") || pathname === "/admin/bot" || pathname.startsWith("/admin/bot/") || pathname === "/mini" || pathname.startsWith("/mini/")) return null;
 
   return (
     <nav

@@ -168,7 +168,8 @@ type AdminModuleHref =
   | "/admin/savol"
   | "/admin/market"
   | "/admin/analytics"
-  | "/admin/places";
+  | "/admin/places"
+  | "/admin/bot";
 
 type AdminModuleTone =
   | "emerald"
@@ -339,6 +340,7 @@ export default async function AdminPage() {
     );
 
   const modules: AdminModuleCardProps[] = [
+    { href: "/admin/bot", title: "UzDe Bot", description: appLocale === "de" ? "Talks und Teilnehmer verwalten." : "Talks va iştirokçilarni boşqariş.", action: appLocale === "de" ? "Bot verwalten" : "Botni boşqariş", tone: "sky" },
     {
       href: "/admin/featured",
       title: currentCopy.featuredTitle,
