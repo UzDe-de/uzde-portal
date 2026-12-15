@@ -29,16 +29,18 @@ export default function FeaturedHomeHero({ item, de }: { item: HomeFeatured; de:
         aria-labelledby="uzde-featured-heading"
         className="group relative mx-auto block w-full max-w-[var(--uzde-layout-width)] overflow-hidden rounded-[10px] bg-[#102a31] text-white outline-none focus-visible:ring-4 focus-visible:ring-teal-400 focus-visible:ring-offset-4 dark:bg-[#0b2026] sm:rounded-[14px]"
       >
-        <div className="relative grid min-h-[320px] w-full grid-cols-1 grid-rows-[minmax(320px,auto)] sm:min-h-0 sm:grid-rows-[minmax(0,1fr)] sm:aspect-[16/9] lg:aspect-[1.9/1] lg:max-h-[720px]">
+        <div className="relative grid w-full grid-cols-1 sm:grid-rows-[minmax(0,1fr)] sm:aspect-[16/9] lg:aspect-[1.9/1] lg:max-h-[720px]">
           {item.imageUrl ? (
+            <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:absolute sm:inset-0 sm:aspect-auto">
             <Image
               src={item.imageUrl}
               alt=""
               fill
               priority
               sizes="(min-width: 1600px) 1600px, 100vw"
-              className="object-cover object-center transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.015]"
+              className="object-contain object-center transition-transform duration-500 motion-reduce:transition-none sm:object-cover sm:group-hover:scale-[1.015]"
             />
+            </div>
           ) : (
             <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#102a31] dark:bg-[#0b2026]">
               <div className="absolute -right-[12%] -top-[45%] aspect-square w-[75%] rounded-full bg-teal-400/20 blur-3xl" />
@@ -46,15 +48,15 @@ export default function FeaturedHomeHero({ item, de }: { item: HomeFeatured; de:
               <div className="absolute inset-0 opacity-20 [background-image:linear-gradient(120deg,transparent_49.8%,rgba(255,255,255,0.18)_50%,transparent_50.2%)]" />
             </div>
           )}
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
-          <div className="relative col-start-1 row-start-1 flex items-end justify-between gap-3 p-5 pb-7 sm:gap-8 sm:p-10 sm:pb-28 lg:p-14 lg:pb-32">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/45 to-black/10 sm:block" />
+          <div className="relative col-start-1 flex items-end justify-between gap-3 bg-zinc-900 p-4 pb-5 sm:row-start-1 sm:bg-transparent sm:gap-8 sm:p-10 sm:pb-28 lg:p-14 lg:pb-32">
             <div className="min-w-0 max-w-[1050px]">
               <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85 sm:mb-5 sm:text-xs">
                 {homeUzText(item.category, de)}
               </p>
               <h1
                 id="uzde-featured-heading"
-                className="!text-white text-[clamp(1.8rem,5.5vw,5.8rem)] font-semibold leading-[1.05] tracking-[-0.015em] [overflow-wrap:anywhere]"
+                className="!text-white text-[clamp(1.35rem,5.5vw,1.8rem)] sm:text-[clamp(1.8rem,5.5vw,5.8rem)] font-semibold leading-[1.05] tracking-[-0.015em] [overflow-wrap:anywhere]"
               >
                 {homeUzText(item.title, de)}
               </h1>
