@@ -1,0 +1,9 @@
+BEGIN;
+
+ALTER TABLE uzde_talks
+  ADD COLUMN guest_name TEXT NOT NULL DEFAULT '',
+  ADD COLUMN guest_profile TEXT NOT NULL DEFAULT '',
+  ADD COLUMN moderator_name TEXT NOT NULL DEFAULT '',
+  ADD COLUMN moderator_profile TEXT NOT NULL DEFAULT '';
+
+COMMIT;

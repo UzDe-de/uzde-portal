@@ -66,14 +66,14 @@ export default function TalksOrbitalGraphic() {
         const path = `M 0 0 ${endpoints.map((point) => `A ${rx} ${ry} 0 0 1 ${point}`).join(" ")}`;
         return (
           <g key={angle} transform={`rotate(${angle} ${cx} ${cy})`}>
-            <ellipse cx={cx} cy={cy} rx={rx} ry={ry} stroke="#bcd4c6" strokeWidth="0.85" opacity="0.65" />
-            <circle cx={roundCoordinate(cx + x)} cy={roundCoordinate(cy + y)} r="2.7" fill="#f1f0e9">
+            <ellipse cx={cx} cy={cy} rx={rx} ry={ry} stroke="currentColor" strokeWidth="0.85" opacity="0.65" />
+            <circle cx={roundCoordinate(cx + x)} cy={roundCoordinate(cy + y)} r="2.7" fill="currentColor">
               <animateMotion begin="indefinite" dur={`${duration}s`} repeatCount="indefinite" calcMode="paced" path={path} />
             </circle>
           </g>
         );
       })}
-      <circle cx={cx} cy={cy} r="8" fill="#bcd4c6" />
+      <circle cx={cx} cy={cy} r="8" fill="currentColor" />
     </svg>
   );
 }

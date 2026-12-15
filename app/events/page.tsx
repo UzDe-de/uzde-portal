@@ -6,6 +6,7 @@ import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import SectionPromo from "../../components/SectionPromo";
 import UzDeTalksSection from "../../components/events/talks/UzDeTalksSection";
+import { getUpcomingTalks } from "../../lib/events/talks-repository";
 import EventsExplorer from "../../components/events/EventsExplorer";
 import { toEventItem, toPlanningEventItem } from "../../lib/events/event-presenter";
 import { getUpcomingPublishedEvents, getPlanningPublishedEvents, getPastPublishedEvents } from "../../lib/events/public-events-repository";
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EventsPage() {
   const locale = (await getLocale()) as SupportedEventLocale;
   const uz = locale === "uz";
-  const [upcoming, planning, past] = await Promise.all([getUpcomingPublishedEvents(locale), getPlanningPublishedEvents(locale), getPastPublishedEvents(locale)]);
+  const [upcoming, planning, past, talks] = await Promise.all([getUpcomingPublishedEvents(locale), getPlanningPublishedEvents(locale), getPastPublishedEvents(locale), getUpcomingTalks()]);
   return (
     <>
       <Header />
@@ -41,7 +42,7 @@ export default async function EventsPage() {
         <div className="mx-auto w-full max-w-[var(--uzde-layout-width)] px-[clamp(16px,3.3vw,112px)] pb-5 sm:pb-10">
           <EventsExplorer locale={locale} upcoming={upcoming.map(e => toEventItem(e, locale))} planning={planning.map(e => toPlanningEventItem(e, locale))} past={past.map(e => toEventItem(e, locale))} />
           <aside className="border-t border-slate-200 py-4 sm:py-8 text-sm leading-6 text-slate-600 dark:border-zinc-800 dark:text-[#b6bbc4]"><strong className="text-slate-950 dark:text-white">{uz ? "Muhim eslatma: " : "Wichtiger Hinweis: "}</strong>{uz ? "Yölga çiqişdan oldin rasmiy manbani tekşiring. Taşkilotçi sana, manzil yoki dasturni özgartirişi mumkin." : "Prüfen Sie vor der Anreise die offizielle Quelle. Veranstalter können Termin, Ort oder Programm ändern."}</aside>
-          <UzDeTalksSection locale={locale} headingClassName={interTight.className} />
+          <UzDeTalksSection locale={locale} headingClassName={interTight.className} talks={talks} />
         </div>
       </main>
       <SectionPromo target="home" variant="compact" continuous />
