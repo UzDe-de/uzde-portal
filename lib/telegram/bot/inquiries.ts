@@ -1,0 +1,67 @@
+import "server-only";
+import type { PoolClient } from "pg";
+import type { BotLocale } from "./types";
+import { notifyInquiryAdmins } from "./admin-inbox";
+
+export type InquiryKind = "contact" | "talk_question";
+export type Composition = { kind: InquiryKind; talk_id: string | null };
+const privacy = (locale: BotLocale) => `https://uzde.de/${locale}/privacy`;
+
+export function inquiryPrompt(kind: InquiryKind, locale: BotLocale) {
+  const de = locale === "de";
+  const prompt = kind === "contact"
+    ? (de
+      ? "Hast du eine Frage, einen Vorschlag oder ein Anliegen zu unserer Plattform?\n\nBitte schreibe dein Anliegen klar und vollständig in einer einzigen Nachricht. Wir prüfen deine Nachricht und antworten dir über Telegram."
+      : "Platformamiz haqida savol, taklif yoki murojaatingiz bormi?\n\nIltimos, murojaatingizni aniq va töliq shaklda bitta xabarda yozib yuboring. Xabaringizni körib çiqib, Telegram orqali javob beramiz.")
+    : (de
+      ? "Du kannst deine Frage zum Thema des Treffens vorab senden.\n\nBitte formuliere sie klar und vollständig in einer einzigen Nachricht. Fragen können während des Gesprächs besprochen werden."
+      : "Uçraşuv mavzusiga oid savolingizni oldindan yuborişingiz mumkin.\n\nIltimos, savolingizni aniq va töliq shaklda bitta xabarda yozing. Savollar suhbat davomida körib çiqilişi mumkin.");
+  return prompt + (de
+    ? "\n\nDeine Nachricht kann autorisierten Administratoren über Telegram zugestellt werden. Bitte keine vertraulichen Daten oder Dokumente senden. Datenschutz: "
+    : "\n\nXabaringiz vakolatli administratorlarga Telegram orqali yuborilişi mumkin. Maxfiy ma’lumot yoki hujjat yubormang. Maxfiylik: ") + privacy(locale);
+}
+
+export async function beginComposition(client: PoolClient, userId: number, kind: InquiryKind, talkId: string | null) {
+  await client.query(
+    "INSERT INTO telegram_bot_compositions(telegram_user_id,kind,talk_id) VALUES($1,$2,$3)",
+    [userId, kind, talkId],
+  );
+}
+
+export async function saveInquiry(client: PoolClient, userId: number, composition: Composition, body: string): Promise<"saved" | "closed" | "limited" | "invalid"> {
+  if (!body || body.length > 3000 || body.includes("\0")) return "invalid";
+  if (composition.kind === "talk_question") {
+    const event = await client.query("SELECT id FROM uzde_talks WHERE id=$1 AND enabled AND starts_at>NOW() FOR SHARE", [composition.talk_id]);
+    if (!event.rowCount) {
+      await client.query("DELETE FROM telegram_bot_compositions WHERE telegram_user_id=$1", [userId]);
+      return "closed";
+    }
+  }
+  const count = await client.query<{ total: number }>("SELECT COUNT(*)::int AS total FROM telegram_bot_inquiries WHERE telegram_user_id=$1 AND created_at>NOW()-interval '1 hour'", [userId]);
+  if (count.rows[0].total >= 10) return "limited";
+  const inserted = await client.query<{ id: string }>("INSERT INTO telegram_bot_inquiries(telegram_user_id,kind,talk_id,body) VALUES($1,$2,$3,$4) RETURNING id", [userId, composition.kind, composition.talk_id, body]);
+  await notifyInquiryAdmins(client,inserted.rows[0].id);
+  await client.query("DELETE FROM telegram_bot_compositions WHERE telegram_user_id=$1", [userId]);
+  return "saved";
+}
+
+export async function inquiryHistory(client: PoolClient, userId: number, locale: BotLocale) {
+  const de = locale === "de";
+  const rows = (await client.query<{
+    id: string; kind: InquiryKind; title: string | null; body: string; answer_text: string | null;
+    reviewed_at: Date | null; sent_at: Date | null; failed_at: Date | null;
+  }>(`SELECT i.id,i.kind,t.title,i.body,i.answer_text,i.reviewed_at,o.sent_at,o.failed_at
+    FROM telegram_bot_inquiries i LEFT JOIN uzde_talks t ON t.id=i.talk_id
+    LEFT JOIN telegram_bot_outbox o ON o.id=i.answer_outbox_id
+    WHERE i.telegram_user_id=$1 ORDER BY i.created_at DESC,i.id DESC LIMIT 5`, [userId])).rows;
+  const short = (value: string, limit: number) => value.length > limit ? value.slice(0, limit - 1) + "…" : value;
+  return rows.length ? (de ? "Meine Anfragen · Letzte 5" : "Murojaatlarim · Sönggi 5 ta") + "\n\n" + rows.map(row => {
+    const category = row.kind === "contact" ? (de ? "Kontakt" : "Murojaat") : "UzDe. Talks";
+    const status = row.sent_at ? (de ? "Beantwortet" : "Javob berildi")
+      : row.failed_at ? (de ? "Antwort konnte nicht zugestellt werden" : "Javob yetkazilmadi")
+      : row.answer_text ? (de ? "Antwort wird zugestellt" : "Javob yuborilmoqda")
+      : row.reviewed_at ? (de ? "Gelesen" : "Körib çiqildi")
+      : (de ? "Eingegangen" : "Qabul qilindi");
+    return [`#${row.id} · ${category} · ${status}`, row.title ? short(row.title, 100) : "", short(row.body, 240), row.answer_text ? (de ? "Antwort: " : "Javob: ") + short(row.answer_text, 180) : ""].filter(Boolean).join("\n");
+  }).join("\n\n────────────\n\n") : (de ? "Du hast noch keine Anfragen gesendet." : "Hali murojaat yoki savol yubormagansiz.");
+}

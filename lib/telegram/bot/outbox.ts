@@ -1,5 +1,6 @@
 import "server-only";
 import {getDb} from "@/lib/db";
+import {isTelegramAdmin} from "./admin-access";
 import {sendBotMessage, TelegramDeliveryError} from "./client";
 
 export async function drainBotOutbox(limit=20){
@@ -9,6 +10,11 @@ export async function drainBotOutbox(limit=20){
   if(!job)break;
   const claim=[job.id,job.attempts];
   try {
+   const adminOnly=job.kind==="admin_inquiry" || job.kind==="admin_action";
+   if(adminOnly && !isTelegramAdmin(job.chat_id)){
+    await db.query("UPDATE telegram_bot_outbox SET failed_at=NOW(),lease_until=NULL,last_error='admin access revoked' WHERE id=$1 AND attempts=$2",claim);
+    continue;
+   }
    const eligible=job.kind==='broadcast' ? await db.query("SELECT 1 FROM telegram_bot_users WHERE chat_id=$1 AND broadcast_opt_in",[job.chat_id]) : job.kind==='reminder' ? await db.query(`SELECT 1 FROM uzde_talks t
     JOIN uzde_talks_participants p ON p.talk_id=t.id
     JOIN telegram_bot_users u ON u.telegram_user_id=p.telegram_user_id
@@ -19,7 +25,7 @@ export async function drainBotOutbox(limit=20){
       AND (v.minutes=10 OR t.starts_at-NOW()>CASE WHEN v.minutes=1440 THEN 60 ELSE 10 END*interval '1 minute')
       AND $2='reminder:'||t.id||':'||u.telegram_user_id||':'||v.minutes||':'||extract(epoch from t.starts_at)`,[job.talk_id,job.dedupe_key,job.chat_id]) : null;
    if(eligible && !eligible.rowCount){await db.query("UPDATE telegram_bot_outbox SET failed_at=NOW(),lease_until=NULL,last_error='no longer eligible' WHERE id=$1 AND attempts=$2",claim);continue;}
-   await sendBotMessage(Number(job.chat_id),job.body,job.keyboard??undefined,job.parse_mode==="HTML"?"HTML":undefined);
+   await sendBotMessage(Number(job.chat_id),job.body,job.keyboard??undefined,job.parse_mode==="HTML"?"HTML":undefined,adminOnly);
    await db.query("UPDATE telegram_bot_outbox SET sent_at=NOW(),lease_until=NULL WHERE id=$1 AND attempts=$2",claim);
   }catch(error){
    const status=error instanceof TelegramDeliveryError ? error.status : 0;
