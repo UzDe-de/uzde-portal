@@ -11,14 +11,12 @@ export function inquiryPrompt(kind: InquiryKind, locale: BotLocale) {
   const de = locale === "de";
   const prompt = kind === "contact"
     ? (de
-      ? "Hast du eine Frage, einen Vorschlag oder ein Anliegen zu unserer Plattform?\n\nBitte schreibe dein Anliegen klar und vollständig in einer einzigen Nachricht. Wir prüfen deine Nachricht und antworten dir über Telegram."
-      : "Platformamiz haqida savol, taklif yoki murojaatingiz bormi?\n\nIltimos, murojaatingizni aniq va töliq shaklda bitta xabarda yozib yuboring. Xabaringizni körib çiqib, Telegram orqali javob beramiz.")
+      ? "Schreibe deine Frage, deinen Vorschlag oder dein Anliegen klar und vollständig in einer einzigen Nachricht.\n\nDeine Nachricht wird an das UzDe.-Team weitergeleitet. Wir antworten über Telegram."
+      : "Savol, taklif yoki murojaatingizni aniq va töliq qilib, bitta xabarda yozing.\n\nXabaringiz UzDe. jamoasiga yuboriladi. Telegram orqali javob beramiz.")
     : (de
-      ? "Du kannst deine Frage zum Thema des Treffens vorab senden.\n\nBitte formuliere sie klar und vollständig in einer einzigen Nachricht. Fragen können während des Gesprächs besprochen werden."
-      : "Uçraşuv mavzusiga oid savolingizni oldindan yuborişingiz mumkin.\n\nIltimos, savolingizni aniq va töliq shaklda bitta xabarda yozing. Savollar suhbat davomida körib çiqilişi mumkin.");
-  return prompt + (de
-    ? "\n\nDeine Nachricht kann autorisierten Administratoren über Telegram zugestellt werden. Bitte keine vertraulichen Daten oder Dokumente senden. Datenschutz: "
-    : "\n\nXabaringiz vakolatli administratorlarga Telegram orqali yuborilişi mumkin. Maxfiy ma’lumot yoki hujjat yubormang. Maxfiylik: ") + privacy(locale);
+      ? "Schreibe deine Frage zum Treffen klar und vollständig in einer einzigen Nachricht.\n\nDeine Frage wird an das UzDe.-Team weitergeleitet."
+      : "Uçraşuv mavzusiga oid savolingizni aniq va töliq qilib, bitta xabarda yozing.\n\nSavolingiz UzDe. jamoasiga yuboriladi.");
+  return prompt + `\n\n<a href="${privacy(locale)}">${de ? "Datenschutzerklärung" : "Maxfiylik qoidalari"}</a>`;
 }
 
 export async function beginComposition(client: PoolClient, userId: number, kind: InquiryKind, talkId: string | null) {

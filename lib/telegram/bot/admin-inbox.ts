@@ -102,7 +102,7 @@ export async function handleAdminInbox(
     }
     if (cmd.startsWith("/")) return response(t("Avval joriy javobni yakunlang yoki bekor qiling.","Schließe zuerst die aktuelle Antwort ab oder brich sie ab."),draftKeyboard(draft));
     if (draft.body !== null) return response(t("Javob tayyor. Uni tasdiqlang, tahrirlang yoki bekor qiling.","Die Antwort ist bereit. Bestätige, bearbeite oder verwirf sie."),draftKeyboard(draft));
-    if (hasContact || !validInquiryAnswer(text)) return response(t("Javobni bitta matnli xabarda, 3000 belgidan oshirmasdan yozing.","Schreibe die Antwort in einer Textnachricht mit höchstens 3000 Zeichen."),draftKeyboard(draft));
+    if (hasContact || !validInquiryAnswer(text)) return response(t("Javobni bitta matnli xabarda, 3000 belgidan oşirmasdan yozing.","Schreibe die Antwort in einer Textnachricht mit höchstens 3000 Zeichen."),draftKeyboard(draft));
     await client.query("UPDATE telegram_bot_admin_replies SET body=$2,expires_at=NOW()+interval '30 minutes' WHERE admin_id=$1",[adminId,text]);
     return response(t(`#${draft.inquiry_id} · Yuboriladigan javobni tekşiring:\n\n${text}`,`#${draft.inquiry_id} · Prüfe die zu sendende Antwort:\n\n${text}`),draftKeyboard({...draft,body:text}));
   }
