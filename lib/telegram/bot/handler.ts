@@ -119,7 +119,11 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
  }
  } else if(composition && !isCommand){
  const result=await saveInquiry(c,id,composition,m.contact?"":text);
- if(result==="saved")reply=composition.kind==="contact"?t("Murojaatingiz qabul qilindi. Telegram orqali javob beramiz.","Deine Anfrage ist eingegangen. Wir antworten über Telegram."):t("Savolingiz qabul qilindi. Rahmat!","Deine Frage ist eingegangen. Vielen Dank!");
+ if(result==="saved"){
+  const contact=composition.kind==="contact";
+  reply=contact?t("Murojaatingiz qabul qilindi. Telegram orqali javob beramiz.","Deine Anfrage ist eingegangen. Wir antworten über Telegram."):t("Savolingiz qabul qilindi. Rahmat!","Deine Frage ist eingegangen. Vielen Dank!");
+  keyboard={inline_keyboard:[[{text:contact?t("UzDe. veb-sayti","UzDe. Website"):t("Germaniya qöllanmasi","Ratgeber für Deutschland"),url:contact?website:`${website}/guide`}]]};
+ }
  else if(result==="closed")reply=t("Uçraşuv uçun savol yuboriş yopilgan.","Die Fragerunde für dieses Treffen ist geschlossen.");
  else if(result==="limited"){reply=t("Bir soatda juda köp xabar yuborildi. Keyinroq urinib köring yoki /cancel orqali bekor qiling.","Zu viele Nachrichten innerhalb einer Stunde. Versuche es später erneut oder brich mit /cancel ab.");keyboard={inline_keyboard:[[cancelButton]]};}
  else {reply=t("Iltimos, savol yoki murojaatingizni bitta matnli xabarda, 3000 belgidan oşirmasdan yozing.","Bitte sende deine Frage oder Anfrage in einer Textnachricht mit höchstens 3000 Zeichen.");keyboard={inline_keyboard:[[cancelButton]]};}

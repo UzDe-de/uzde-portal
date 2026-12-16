@@ -9,14 +9,21 @@ const privacy = (locale: BotLocale) => `https://uzde.de/${locale}/privacy`;
 
 export function inquiryPrompt(kind: InquiryKind, locale: BotLocale) {
   const de = locale === "de";
-  const prompt = kind === "contact"
+  const instruction = kind === "contact"
     ? (de
-      ? "Schreibe deine Frage, deinen Vorschlag oder dein Anliegen klar und vollständig in einer einzigen Nachricht.\n\nDeine Nachricht wird an das UzDe.-Team weitergeleitet. Wir antworten über Telegram."
-      : "Savol, taklif yoki murojaatingizni aniq va töliq qilib, bitta xabarda yozing.\n\nXabaringiz UzDe. jamoasiga yuboriladi. Telegram orqali javob beramiz.")
+      ? "Schreibe deine Frage, deinen Vorschlag oder dein Anliegen klar und vollständig in einer einzigen Nachricht."
+      : "Savol, taklif yoki murojaatingizni aniq va töliq qilib, bitta xabarda yozing.")
     : (de
-      ? "Schreibe deine Frage zum Treffen klar und vollständig in einer einzigen Nachricht.\n\nDeine Frage wird an das UzDe.-Team weitergeleitet."
-      : "Uçraşuv mavzusiga oid savolingizni aniq va töliq qilib, bitta xabarda yozing.\n\nSavolingiz UzDe. jamoasiga yuboriladi.");
-  return prompt + `\n\n<a href="${privacy(locale)}">${de ? "Datenschutzerklärung" : "Maxfiylik qoidalari"}</a>`;
+      ? "Schreibe deine Frage zum Treffen klar und vollständig in einer einzigen Nachricht."
+      : "Uçraşuv mavzusiga oid savolingizni aniq va töliq qilib, bitta xabarda yozing.");
+  const guideLink = `<a href="https://uzde.de/${locale}/telegram/how-to-ask">${de ? "Leitfaden zum Fragenstellen" : "Savol beriş qöllanmasi"}</a>`;
+  const recommendation = kind === "contact"
+    ? (de ? `Wenn du eine Frage hast, empfehlen wir dir den ${guideLink}.` : `Savol yuborayotgan bölsangiz, ${guideLink} bilan tanişib çiqing.`)
+    : (de ? `Lies gern vorher den ${guideLink}.` : `Savol berişdan oldin ${guideLink} bilan tanişib çiqişingizni tavsiya qilamiz.`);
+  const delivery = kind === "contact"
+    ? (de ? "Deine Nachricht wird an das UzDe.-Team weitergeleitet. Wir antworten über Telegram." : "Xabaringiz UzDe. jamoasiga yuboriladi. Telegram orqali javob beramiz.")
+    : (de ? "Deine Frage wird an das UzDe.-Team weitergeleitet." : "Savolingiz UzDe. jamoasiga yuboriladi.");
+  return [instruction, recommendation, delivery, `<a href="${privacy(locale)}">${de ? "Datenschutzerklärung" : "Maxfiylik qoidalari"}</a>`].join("\n\n");
 }
 
 export async function beginComposition(client: PoolClient, userId: number, kind: InquiryKind, talkId: string | null) {
