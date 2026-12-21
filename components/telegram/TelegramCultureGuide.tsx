@@ -495,7 +495,7 @@ function GuideArticle({ copy, locale }: { copy: ReturnType<typeof getCultureCopy
             <p className="mt-3 text-base font-medium sm:text-lg">{copy.lead}</p>
             <p className={`mx-auto mt-2 max-w-3xl ${body}`}>{copy.intro}</p>
           </div>
-          <div className="relative left-1/2 mt-5 w-[calc(100vw-16px)] -translate-x-1/2 sm:mt-6 sm:w-[calc(100vw-24px)] lg:w-[calc(100vw-32px)]"><TelegramArticleConversation locale={locale} /></div>
+          <div className="uzde-hero-frame relative left-1/2 mt-5 w-[calc(100vw-16px)] -translate-x-1/2 sm:mt-6 sm:w-[calc(100vw-24px)] lg:w-[calc(100vw-32px)]"><TelegramArticleConversation locale={locale} /></div>
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">

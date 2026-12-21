@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useServicesCategory } from "./ServicesCategoryContext";
 import ServiceContactLink from "./ServiceContactLink";
 
 type Group = Readonly<{
@@ -8,6 +8,7 @@ type Group = Readonly<{
   title: string;
   summary: string;
   items: ReadonlyArray<string>;
+  itemDetails?: Readonly<Record<string, string | undefined>>;
 }>;
 
 type Props = Readonly<{
@@ -17,8 +18,7 @@ type Props = Readonly<{
 }>;
 
 export default function ServicesCatalog({ groups, locale, contactEmail }: Props) {
-  const [category, setCategory] = useState(groups[0]?.id ?? "");
-  const [mobileCategory, setMobileCategory] = useState<string | null>(null);
+  const { category, mobileCategory, selectCategory, toggleMobileCategory } = useServicesCategory();
   const visible = groups.filter((group) => group.id === category);
   const uz = locale === "uz";
 
@@ -44,7 +44,7 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                   type="button"
                   aria-expanded={expanded}
                   aria-controls={panelId}
-                  onClick={() => setMobileCategory(expanded ? null : group.id)}
+                  onClick={() => toggleMobileCategory(group.id)}
                   className="flex min-h-20 w-full items-center gap-3 px-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-teal-600"
                 >
                   <span className="shrink-0 text-xs font-semibold tracking-wider text-zinc-500 dark:text-zinc-400">{String(index + 1).padStart(2, "0")} / 04</span>
@@ -64,8 +64,8 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                           <span aria-hidden="true" className="shrink-0 text-base text-teal-700 transition-transform duration-200 group-open/detail:rotate-90 dark:text-teal-300 motion-reduce:transition-none">↗</span>
                         </summary>
                         <div className="pb-4 pl-9 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                          <p>{group.summary}</p>
-                          <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{uz ? "Bu yönaliş hozirça konsept sifatida körsatilgan; alohida xizmat tafsilotlari hali e’lon qilinmagan." : "Dieser Bereich ist derzeit ein Konzept; weitere Leistungsdetails sind noch nicht veröffentlicht."}</p>
+                          <p>{group.itemDetails?.[item] ?? group.summary}</p>
+                          <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{group.itemDetails?.[item] ? (uz ? "Xizmat hajmi va narxi loyiha böyiça alohida kelişiladi." : "Umfang und Preis werden projektbezogen vereinbart.") : (uz ? "Bu yönaliş hozirça konsept sifatida körsatilgan; alohida xizmat tafsilotlari hali e’lon qilinmagan." : "Dieser Bereich ist derzeit ein Konzept; weitere Leistungsdetails sind noch nicht veröffentlicht.")}</p>
                           <ServiceContactLink service={item} locale={locale} email={contactEmail} />
                         </div>
                       </details>
@@ -86,7 +86,7 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
               key={group.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => setCategory(group.id)}
+              onClick={() => selectCategory(group.id)}
               className={`group relative flex min-h-36 min-w-0 flex-col items-start justify-between rounded-xl border p-5 text-left transition-[border-color,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 motion-reduce:transition-none ${selected ? "border-teal-700 bg-teal-50/70 dark:border-teal-400 dark:bg-teal-950/30" : "border-zinc-300 bg-white/50 hover:border-zinc-500 hover:bg-white dark:border-zinc-700 dark:bg-zinc-900/40 dark:hover:border-zinc-500 dark:hover:bg-zinc-900"}`}
             >
               <span className="flex w-full items-center justify-between gap-3 text-xs font-semibold tracking-[0.16em] text-zinc-500 dark:text-zinc-400">
@@ -111,7 +111,7 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                   <h4 className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">{group.title}</h4>
                   <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{group.summary}</p>
                 </div>
-                <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{group.items.length} / 05</span>
+                <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{group.items.length} / {String(group.items.length).padStart(2, "0")}</span>
               </div>
               <ol className="divide-y divide-zinc-300 dark:divide-zinc-700">
                 {group.items.map((item) => (
@@ -125,9 +125,9 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                         <span aria-hidden="true" className="shrink-0 text-lg text-teal-700 transition-transform duration-200 group-open/detail:rotate-90 dark:text-teal-300 motion-reduce:transition-none">↗</span>
                       </summary>
                       <div className="pb-6 pl-11 pr-8 text-sm leading-7 text-zinc-600 dark:text-zinc-300">
-                        <p>{group.summary}</p>
+                        <p>{group.itemDetails?.[item] ?? group.summary}</p>
                         <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                          {uz ? "Bu yönaliş hozirça konsept sifatida körsatilgan; alohida xizmat tafsilotlari hali e’lon qilinmagan." : "Dieser Bereich ist derzeit ein Konzept; weitere Leistungsdetails sind noch nicht veröffentlicht."}
+                          {group.itemDetails?.[item] ? (uz ? "Xizmat hajmi va narxi loyiha böyiça alohida kelişiladi." : "Umfang und Preis werden projektbezogen vereinbart.") : (uz ? "Bu yönaliş hozirça konsept sifatida körsatilgan; alohida xizmat tafsilotlari hali e’lon qilinmagan." : "Dieser Bereich ist derzeit ein Konzept; weitere Leistungsdetails sind noch nicht veröffentlicht.")}
                         </p>
                         <ServiceContactLink service={item} locale={locale} email={contactEmail} />
                       </div>

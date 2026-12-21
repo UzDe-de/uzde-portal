@@ -400,6 +400,19 @@ hr {
   }
 }
 
+/* Keep editorial hero frames aligned on desktop and proportionate on ultrawide displays. */
+@media (min-width: 1024px) {
+  .uzde-hero-frame {
+    max-width: var(--uzde-layout-width);
+  }
+}
+
+@media (min-width: 1024px) and (min-aspect-ratio: 9/4) {
+  .uzde-hero-frame {
+    max-width: min(var(--uzde-layout-width), 150svh);
+  }
+}
+
 /* =========================================================
    GLOBAL LAYOUT
    ========================================================= */

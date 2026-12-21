@@ -16,10 +16,10 @@ function homeUzText(value: string, de: boolean): string {
 export default function FeaturedHomeHero({ item, de }: { item: HomeFeatured; de: boolean }) {
   return (
     <section
-      className="px-[clamp(12px,2vw,36px)] pb-[clamp(36px,5vw,80px)] pt-[clamp(20px,3vw,48px)]"
+      className="uzde-hero-frame px-[clamp(12px,2vw,36px)] pb-[clamp(36px,5vw,80px)] pt-[clamp(20px,3vw,48px)] lg:relative lg:left-1/2 lg:w-[calc(100vw_-_48px)] lg:-translate-x-1/2 lg:px-0 lg:pt-6"
       aria-labelledby="uzde-featured-heading"
     >
-      <div className="mb-4 flex items-center justify-between gap-4 border-b border-zinc-300 px-1 pb-4 text-[10px] font-semibold uppercase tracking-[0.2em] dark:border-zinc-700 sm:mb-6 sm:text-xs">
+      <div className="mb-4 flex items-center justify-between gap-4 border-b border-zinc-300 px-1 pb-4 text-[10px] font-semibold uppercase tracking-[0.2em] dark:border-zinc-700 sm:mb-6 sm:text-xs lg:mb-4 lg:mx-auto lg:max-w-none">
         <span>{de ? "UZDE / HAUPTTHEMA" : "UZDE / ASOSIY MAVZU"}</span>
         <span aria-hidden="true">01 / 01</span>
       </div>
@@ -27,9 +27,9 @@ export default function FeaturedHomeHero({ item, de }: { item: HomeFeatured; de:
       <Link
         href={item.href}
         aria-labelledby="uzde-featured-heading"
-        className="group relative mx-auto block w-full max-w-[var(--uzde-layout-width)] overflow-hidden rounded-[10px] bg-[#102a31] text-white outline-none focus-visible:ring-4 focus-visible:ring-teal-400 focus-visible:ring-offset-4 dark:bg-[#0b2026] sm:rounded-[14px]"
+        className="group relative mx-auto block w-full max-w-[var(--uzde-layout-width)] overflow-hidden rounded-[10px] lg:max-w-none lg:[container-type:inline-size] bg-[#102a31] text-white outline-none focus-visible:ring-4 focus-visible:ring-teal-400 focus-visible:ring-offset-4 dark:bg-[#0b2026] sm:rounded-[14px]"
       >
-        <div className="relative grid w-full grid-cols-1 sm:grid-rows-[minmax(0,1fr)] sm:aspect-[16/9] lg:aspect-[1.9/1] lg:max-h-[720px]">
+        <div className="relative grid w-full grid-cols-1 sm:grid-rows-[minmax(0,1fr)] sm:aspect-[16/9]">
           {item.imageUrl ? (
             <div className="relative aspect-video w-full overflow-hidden bg-zinc-950 sm:absolute sm:inset-0 sm:aspect-auto">
             <Image
@@ -37,8 +37,8 @@ export default function FeaturedHomeHero({ item, de }: { item: HomeFeatured; de:
               alt=""
               fill
               priority
-              sizes="(min-width: 1600px) 1600px, 100vw"
-              className="object-contain object-center transition-transform duration-500 motion-reduce:transition-none sm:object-cover sm:group-hover:scale-[1.015]"
+              sizes="(min-width: 1024px) and (min-aspect-ratio: 9/4) min(2560px, 150svh, calc(100vw - 48px)), (min-width: 1024px) min(2560px, calc(100vw - 48px)), 100vw"
+              className="object-contain object-center"
             />
             </div>
           ) : (
@@ -48,15 +48,15 @@ export default function FeaturedHomeHero({ item, de }: { item: HomeFeatured; de:
               <div className="absolute inset-0 opacity-20 [background-image:linear-gradient(120deg,transparent_49.8%,rgba(255,255,255,0.18)_50%,transparent_50.2%)]" />
             </div>
           )}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/45 to-black/10 sm:block" />
-          <div className="relative col-start-1 flex items-end justify-between gap-3 bg-zinc-900 p-4 pb-5 sm:row-start-1 sm:bg-transparent sm:gap-8 sm:p-10 sm:pb-28 lg:p-14 lg:pb-32">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-black/90 via-black/45 to-black/10 sm:block lg:bg-gradient-to-r lg:from-black/80 lg:via-black/35 lg:to-black/10" />
+          <div className="relative col-start-1 flex items-end justify-between gap-3 bg-zinc-900 p-4 pb-5 sm:row-start-1 sm:bg-transparent sm:gap-8 sm:p-10 sm:pb-28 lg:p-[clamp(1.75rem,3.8cqw,4rem)] lg:pb-[clamp(1.75rem,4.6cqw,5.5rem)] lg:self-end">
             <div className="min-w-0 max-w-[1050px]">
               <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85 sm:mb-5 sm:text-xs">
                 {homeUzText(item.category, de)}
               </p>
               <h1
                 id="uzde-featured-heading"
-                className="!text-white text-[clamp(1.35rem,5.5vw,1.8rem)] sm:text-[clamp(1.8rem,5.5vw,5.8rem)] font-semibold leading-[1.05] tracking-[-0.015em] [overflow-wrap:anywhere]"
+                className="!text-white text-[clamp(1.35rem,5.5vw,1.8rem)] sm:text-[clamp(1.8rem,5.5vw,5.8rem)] lg:text-[clamp(2rem,4.7cqw,5.25rem)] font-semibold leading-[1.05] tracking-[-0.015em] [overflow-wrap:anywhere]"
               >
                 {homeUzText(item.title, de)}
               </h1>
