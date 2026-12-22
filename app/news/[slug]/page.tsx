@@ -1,4 +1,5 @@
 import { NEWS_RICH_PREFIX, newsRichClass } from "@/lib/news/rich-text";
+import { resolveNewsCover } from "@/lib/news/resolve-news-cover";
 import { sanitizeNewsHtml } from "@/lib/news/sanitize-rich-text";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -85,9 +86,8 @@ export async function generateMetadata({
   const canonicalUrl =
     `/${locale}/news/${article.slug}`;
 
-  const imageUrl = article.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026"
-    ? `${baseUrl}/images/news/medical-recognition-2026.webp`
-    : article.imageUrl ? new URL(article.imageUrl, baseUrl).toString() : null;
+  const cover = resolveNewsCover(article);
+  const imageUrl = cover ? new URL(cover, baseUrl).toString() : null;
 
   return {
     title,
@@ -177,6 +177,8 @@ export default async function NewsDetailPage({
   }
 
   const isPegasus = article.slug === "pegasus-ozbekiston-germaniya-aviachiptalar-2026";
+  const cover = resolveNewsCover(article);
+  const originalPegasusCover = isPegasus && cover === "/images/news/pegasus-airlines-tc-nbm.jpg";
   const articleUrl =
     `${baseUrl}/${locale}/news/${article.slug}`;
 
@@ -189,7 +191,7 @@ export default async function NewsDetailPage({
       article.title,
     description:
       article.excerpt,
-    ...(article.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" ? { image: `${baseUrl}/images/news/medical-recognition-2026.webp` } : article.imageUrl ? { image: new URL(article.imageUrl, baseUrl).toString() } : {}),
+    ...(cover ? { image: new URL(cover, baseUrl).toString() } : {}),
     url:
       articleUrl,
     mainEntityOfPage: {
@@ -262,11 +264,11 @@ export default async function NewsDetailPage({
 
             <h1 className={`${styles.title} mx-auto mt-4 max-w-5xl font-semibold tracking-[-0.025em] max-sm:[overflow-wrap:anywhere] sm:mt-7 sm:text-[clamp(2.4rem,5vw,5.5rem)] sm:leading-[1.06] sm:tracking-[-0.045em] lg:text-center min-[2560px]:max-w-[112rem]`}>{article.title}</h1>
 
-            {(article.imageUrl || article.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" || article.slug === "vatandoshlar-de-endi-uzde") && (
+            {cover && (
               <div className={`${styles.cover} relative mt-5 aspect-[16/9] overflow-hidden rounded-sm bg-zinc-200 sm:mt-9 dark:bg-zinc-800`}>
                 <Image
-                  src={article.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" ? "/images/news/medical-recognition-2026.webp" : article.slug === "vatandoshlar-de-endi-uzde" ? "/images/news/uzde-rebranding-2026.webp" : article.imageUrl!}
-                  alt={isPegasus ? (appLocale === "de" ? "Pegasus Airlines Airbus A320neo am Flughafen Köln/Bonn" : "Köln/Bonn aeroportidagi Pegasus Airlines Airbus A320neo samolyoti") : article.title}
+                  src={cover}
+                  alt={originalPegasusCover ? (appLocale === "de" ? "Pegasus Airlines Airbus A320neo am Flughafen Köln/Bonn" : "Köln/Bonn aeroportidagi Pegasus Airlines Airbus A320neo samolyoti") : article.title}
                   fill
                   unoptimized
                   priority
@@ -276,7 +278,7 @@ export default async function NewsDetailPage({
               </div>
             )}
 
-            {isPegasus && (
+            {originalPegasusCover && (
               <p className={`${styles.coverCredit} mt-1 text-right text-[10px] leading-4 text-slate-500 dark:text-slate-400`}>
                 Foto: © Raimond Spekking / <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> (via <a className="underline underline-offset-2" href="https://commons.wikimedia.org/wiki/File:Pegasus_Airlines_-_Airbus_A320-251N_-_TC-NBM_-_Cologne_Bonn_Airport-6670.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>; 1920 × 1080 versiya)
               </p>

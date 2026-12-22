@@ -296,7 +296,7 @@ export async function getAdminNewsArticleById(
           featured,
           published_at,
           created_at,
-          updated_at
+          updated_at::text AS updated_at
         FROM news_articles
         WHERE id = $1
         LIMIT 1
@@ -412,6 +412,7 @@ export async function createAdminNewsArticle(
 export async function updateAdminNewsArticle(
   id: string,
   input: AdminNewsArticleInput,
+  expectedUpdatedAt: string,
 ): Promise<boolean> {
   const result = await getDb().query(
     `
@@ -440,7 +441,7 @@ export async function updateAdminNewsArticle(
         image_url = $22,
         author_name = $23,
         updated_at = NOW()
-      WHERE id = $21
+      WHERE id = $21 AND updated_at = $24::timestamptz
     `,
     [
       input.slug,
@@ -466,6 +467,7 @@ export async function updateAdminNewsArticle(
       id,
       input.imageUrl ?? null,
       input.authorName ?? null,
+      expectedUpdatedAt,
     ],
   );
 

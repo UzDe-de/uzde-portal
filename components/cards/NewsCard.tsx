@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { formatNewsDate } from "@/lib/news/format-news-date";
 import ViewCount from "@/components/content-views/ViewCount";
 import type { NewsItem } from "@/types/news";
+import { resolveNewsCover } from "@/lib/news/resolve-news-cover";
 
 import { Badge, Card } from "../ui";
 
@@ -107,6 +108,7 @@ export default async function NewsCard({
   const locale = await getLocale();
   const t = await getTranslations("NewsCard");
   const newsHref = `/news/${item.slug}`;
+  const cover = resolveNewsCover(item, newsroom);
   const titleId = `news-card-${item.id}-title`;
 
   return (
@@ -133,10 +135,10 @@ export default async function NewsCard({
         className="pointer-events-none absolute -bottom-28 -left-24 size-56 rounded-full bg-brand/5 blur-3xl transition-transform duration-700 group-hover:scale-125"
       />}
 
-      {(item.imageUrl || item.slug === "vatandoshlar-de-endi-uzde") && (
+      {cover && (
         <Link href={newsHref} aria-label={item.title} className={`relative z-30 block w-full overflow-hidden ${newsroom ? "aspect-[16/9] shrink-0" : horizontal ? "aspect-[16/7] shrink-0 sm:aspect-auto sm:w-[32%]" : catalog ? (item.slug === "vatandoshlar-de-endi-uzde" ? "aspect-[16/9] shrink-0" : "aspect-[2.5/1] shrink-0") : lead ? "min-h-[220px] flex-1" : relatedRecommendation && item.slug === "vatandoshlar-de-endi-uzde" ? "aspect-[16/9] shrink-0" : "aspect-[2/1] shrink-0"}`}>
           <Image
-            src={newsroom && item.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" ? "/images/news/newsroom-medical-editorial.webp" : item.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" ? "/images/news/medical-recognition-2026.webp" : item.slug === "vatandoshlar-de-endi-uzde" ? "/images/news/uzde-rebranding-2026.webp" : item.imageUrl!}
+            src={cover}
             alt={item.title}
             fill
             unoptimized

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { resolveNewsCover } from "@/lib/news/resolve-news-cover";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { Metadata } from "next";
@@ -73,8 +74,9 @@ export default async function NewsPage() {
   const allNews = await getPublishedNews(appLocale);
   const newsroomSlug = await getNewsroomFeaturedSlug();
   const lead = allNews.find((item) => item.slug === newsroomSlug)
-    ?? allNews.find((item) => Boolean(item.imageUrl || item.slug === "vatandoshlar-de-endi-uzde"))
+    ?? allNews.find((item) => Boolean(resolveNewsCover(item)))
     ?? allNews[0];
+  const cover = lead ? resolveNewsCover(lead) : null;
   const remaining = allNews.filter((item) => item.slug !== lead?.slug);
   const latest = remaining.slice(0, 2);
   const earlier = remaining.slice(latest.length);
@@ -95,9 +97,9 @@ export default async function NewsPage() {
             <section aria-labelledby="newsroom-lead-heading" className="border-b border-slate-200 pt-0 pb-6 dark:border-slate-800 sm:pb-12">
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">UZDE / {de ? "TITELTHEMA" : "ASOSIY MAVZU"}</p>
               <Link href={`/news/${lead.slug}`} className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500">
-                {(lead.imageUrl || lead.slug === "vatandoshlar-de-endi-uzde") ? (
+                {cover ? (
                   <div className="relative aspect-[16/9] overflow-hidden bg-slate-100 dark:bg-slate-900">
-                    <Image src={lead.slug === "vatandoshlar-de-endi-uzde" ? "/images/news/uzde-rebranding-2026.webp" : lead.imageUrl!} alt={lead.title} fill priority sizes="(min-width: 2560px) 2480px, (min-width: 1536px) calc(100vw - 80px), (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="object-contain object-center" />
+                    <Image src={cover} alt={lead.title} fill priority unoptimized sizes="(min-width: 2560px) 2480px, (min-width: 1536px) calc(100vw - 80px), (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="object-contain object-center" />
                   </div>
                 ) : (
                   <div className="flex aspect-[16/8] items-end bg-slate-100 p-8 dark:bg-slate-900"><span className="text-xs font-semibold uppercase tracking-widest text-slate-500">UZDE / EDITORIAL</span></div>

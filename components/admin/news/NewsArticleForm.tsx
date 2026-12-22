@@ -55,6 +55,7 @@ type NewsArticleFormProps = {
   mode: "create" | "edit";
   formAction: NewsFormAction;
   initialValues?: NewsArticleFormValues;
+  editingArticleId?: string;
 };
 
 const initialState: NewsFormState = {
@@ -149,6 +150,7 @@ export default function NewsArticleForm({
   mode,
   formAction,
   initialValues,
+  editingArticleId,
 }: NewsArticleFormProps) {
   const [state, action, pending] = useActionState(formAction, initialState);
   const [imageUrl, setImageUrl] = useState(initialValues?.imageUrl ?? "");
@@ -162,6 +164,7 @@ export default function NewsArticleForm({
 
   return (
     <form action={action} onSubmit={e => { if (imageBusy) e.preventDefault(); }} className={`space-y-6 ${styles.form}`}>
+      {mode === "edit" && <input type="hidden" name="editingArticleId" value={editingArticleId ?? ""} />}
       <section className="rounded-[2rem] border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
         <h2 className="text-xl font-black text-slate-950 dark:text-white">
           {currentCopy.commonSection}

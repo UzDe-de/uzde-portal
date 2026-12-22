@@ -76,6 +76,7 @@ function isUniqueViolation(
 
 export async function updateNewsAction(
   articleId: string,
+  expectedUpdatedAt: string,
   _previousState: NewsEditActionState,
   formData: FormData,
 ): Promise<NewsEditActionState> {
@@ -87,6 +88,10 @@ export async function updateNewsAction(
       : "uz";
 
   await requireAdmin(appLocale);
+
+  if (getString(formData, "editingArticleId") !== articleId) {
+    return { error: appLocale === "de" ? "Der Beitrag hat sich geändert. Bitte öffnen Sie ihn erneut." : "Maqola mos kelmadi. Uni qayta oching." };
+  }
 
   const slug = normalizeSlug(
     getString(formData, "slug"),
@@ -276,14 +281,15 @@ export async function updateNewsAction(
             locationDe || undefined,
           verifiedAt,
         },
+        expectedUpdatedAt,
       );
 
     if (!updated) {
       return {
         error:
           appLocale === "de"
-            ? "Der Beitrag wurde nicht gefunden."
-            : "Maqola topilmadi.",
+            ? "Der Beitrag wurde zwischenzeitlich geändert oder entfernt. Bitte öffnen Sie ihn erneut."
+            : "Maqola boshqa oynada yangilangan yoki o‘chirilgan. Qayta oching.",
       };
     }
   } catch (error) {

@@ -91,6 +91,7 @@ export default async function AdminNewsEditPage({
     updateNewsAction.bind(
       null,
       article.id,
+      article.updatedAt,
     );
 
   const statusLabel =
@@ -120,6 +121,10 @@ export default async function AdminNewsEditPage({
               <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">
                 {currentCopy.title}
               </h1>
+              <p className="mt-3 text-lg font-semibold text-slate-800 dark:text-slate-200">
+                {appLocale === "de" ? article.titleDe : article.titleUz}
+              </p>
+              <p className="mt-1 break-all text-xs text-slate-500 dark:text-slate-400">#{article.id} · {article.slug}</p>
 
               <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
                 {currentCopy.description}
@@ -140,6 +145,8 @@ export default async function AdminNewsEditPage({
 
         <div className="mt-6">
           <NewsArticleForm
+            key={article.id}
+            editingArticleId={article.id}
             locale={appLocale}
             mode="edit"
             formAction={
