@@ -109,10 +109,10 @@ export default async function NewsPage() {
                   <div className="flex aspect-[16/8] items-end bg-slate-100 p-8 dark:bg-slate-900"><span className="text-xs font-semibold uppercase tracking-widest text-slate-500">UZDE / EDITORIAL</span></div>
                 )}
                 <div className="mt-6 flex items-start justify-between gap-6">
-                  <div className="min-w-0 max-w-4xl">
+                  <div className="min-w-0 flex-1 max-w-4xl lg:max-w-[76rem] min-[2560px]:max-w-[112rem]">
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">{lead.category}</p>
                     <h2 id="newsroom-lead-heading" className="mt-3 text-balance text-3xl font-semibold leading-tight tracking-[-0.045em] sm:text-4xl lg:text-5xl">{lead.title}</h2>
-                    <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg">{lead.excerpt}</p>
+                    <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg lg:max-w-[64rem] min-[2560px]:max-w-[84rem]">{lead.excerpt}</p>
                   </div>
                   <ArrowUpRight aria-hidden="true" className="mt-1 size-6 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
                 </div>

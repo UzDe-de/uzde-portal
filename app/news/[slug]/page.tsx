@@ -11,7 +11,7 @@ import Header from "../../../components/Header";
 import ContentViewTracker from "../../../components/content-views/ContentViewTracker";
 import ViewCount from "../../../components/content-views/ViewCount";
 import NewsCard from "../../../components/cards/NewsCard";
-import BrandName from "../../../components/ui/BrandName";
+import Footer from "../../../components/Footer";
 import { Link } from "../../../i18n/navigation";
 import { formatNewsDate } from "../../../lib/news/format-news-date";
 import {
@@ -258,8 +258,8 @@ export default async function NewsDetailPage({
             <time className="ml-auto" dateTime={article.verifiedAt}>{formatNewsDate(article.verifiedAt, locale)}</time>
           </div>
 
-          <h1 className="mt-7 max-w-5xl text-[clamp(2.4rem,5vw,5.5rem)] font-semibold leading-[1.06] tracking-[-0.045em]">{article.title}</h1>
-          <p className="mt-6 max-w-3xl text-lg leading-8 text-zinc-600 sm:text-xl dark:text-zinc-300">{article.excerpt}</p>
+          <h1 className="mx-auto mt-7 max-w-5xl text-[clamp(2.4rem,5vw,5.5rem)] font-semibold leading-[1.06] tracking-[-0.045em] lg:text-center min-[2560px]:max-w-[112rem]">{article.title}</h1>
+          <p className="mx-auto mt-6 max-w-3xl text-lg leading-8 text-zinc-600 sm:text-xl dark:text-zinc-300 lg:max-w-[64rem] lg:text-center min-[2560px]:max-w-[84rem]">{article.excerpt}</p>
 
           {(article.imageUrl || article.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" || article.slug === "vatandoshlar-de-endi-uzde") && (
             <div className={`relative mt-9 aspect-[16/9] overflow-hidden rounded-sm bg-zinc-200 dark:bg-zinc-800`}>
@@ -282,7 +282,7 @@ export default async function NewsDetailPage({
           )}
 
 
-          <div className="mx-auto mt-8 flex max-w-3xl flex-col gap-3 border-y border-zinc-300 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-700">
+          <div className="mx-auto mt-8 flex max-w-3xl flex-col gap-3 border-y border-zinc-300 py-4 sm:flex-row sm:items-center sm:justify-between lg:max-w-4xl 2xl:max-w-[64rem] min-[2560px]:max-w-[72rem] dark:border-zinc-700">
               <div className="flex shrink-0 items-center justify-center gap-4 text-xs text-slate-600 sm:justify-start sm:text-sm dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5"><Clock3 size={15} aria-hidden="true" />{article.readingTime}</span>
                 <ViewCount count={article.viewCount} locale={locale} />
@@ -290,7 +290,7 @@ export default async function NewsDetailPage({
               <NewsShareActions locale={appLocale} title={article.title} url={articleUrl} />
             </div>
 
-          <div className="mx-auto mt-10 max-w-3xl">
+          <div className="mx-auto mt-10 max-w-3xl lg:max-w-4xl 2xl:max-w-[64rem] min-[2560px]:max-w-[72rem]">
             {article.slug === "germaniyada-tibbiyot-diplomlarini-tan-olish-2026" ? (
               <>
                 <p className="text-base leading-7 text-slate-700 sm:text-[17px] dark:text-slate-300">{article.content[0]}</p>
@@ -413,19 +413,7 @@ export default async function NewsDetailPage({
         )}
       </main>
 
-      <footer className="border-t border-zinc-300 bg-[#f7f7f7] py-10 transition-colors dark:border-zinc-700 dark:bg-[var(--uzde-home-surface,#111419)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:px-8 dark:text-slate-400">
-          <p>
-            © 2026 <BrandName />
-          </p>
-
-          <p>
-            {t(
-              "footer",
-            )}
-          </p>
-        </div>
-      </footer>
+      <Footer variant="editorial" />
     </>
   );
 }
