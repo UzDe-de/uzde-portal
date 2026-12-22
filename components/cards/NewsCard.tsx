@@ -172,7 +172,7 @@ export default async function NewsCard({
         </div>
 
         <div className={newsroom ? "mt-3 flex-1" : compact || lead || horizontal || catalog ? "mt-2" : "mt-5"}>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+          <p className={`text-xs font-semibold uppercase tracking-[0.16em] text-accent ${newsroom && item.category.trim().toLowerCase() === item.contentType.trim().toLowerCase() ? "max-sm:hidden" : ""}`}>
             {item.contentType}
           </p>
 

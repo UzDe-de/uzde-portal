@@ -27,7 +27,7 @@ export default function NewsroomCatalogFilter({
       <div
         role="group"
         aria-label={isGerman ? "Nach Kategorie filtern" : "Kategoriya böyiça saralaş"}
-        className="mb-7 flex flex-wrap gap-2"
+        className="mb-3 flex flex-wrap gap-1.5 sm:mb-7 sm:gap-2"
       >
         {[null, ...categories].map((category) => {
           const active = selected === category;
@@ -37,7 +37,7 @@ export default function NewsroomCatalogFilter({
               type="button"
               aria-pressed={active}
               onClick={() => setSelected(category)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9 sm:px-4 sm:py-2 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${
                 active
                   ? "border-slate-950 bg-slate-950 text-white dark:border-white dark:bg-white dark:text-slate-950"
                   : "border-slate-300 text-slate-700 hover:border-slate-950 dark:border-slate-700 dark:text-slate-200 dark:hover:border-white"
@@ -48,10 +48,10 @@ export default function NewsroomCatalogFilter({
           );
         })}
       </div>
-      <p aria-live="polite" className="mb-5 text-sm text-slate-500 dark:text-slate-400">
+      <p aria-live="polite" className="mb-3 text-xs text-slate-500 sm:mb-5 sm:text-sm dark:text-slate-400">
         {isGerman ? `${visibleCount} Beiträge` : `${visibleCount} material`}
       </p>
-      <div className="grid items-stretch gap-7 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-stretch gap-4 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
         {cards.map((card, index) =>
           selected === null || categoryByIndex[index] === selected ? card : null,
         )}
