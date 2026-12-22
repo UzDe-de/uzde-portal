@@ -1,16 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { serviceIdFromCommand } from "../../services/service-inquiry";
 
 // Only public navigation commands are allowed after discarding an unfinished flow.
 const destinations = /^(?:menu|talks|myregistrations|contact|inquiries|notifications|settings|website|events|app|help|uz|de|subscribe|(?:register|question)_\d{1,18})$/;
 
 export function switchTarget(command: string, payload?: string): string | null {
+  if (command === "/start" && payload?.startsWith("svc_")) return null;
   const target = command === "/start" ? (payload === "talks" ? "/talks" : "/menu") : command;
-  return target.startsWith("/") && destinations.test(target.slice(1)) ? target : null;
+  return target.startsWith("/") && (destinations.test(target.slice(1)) || serviceIdFromCommand(target)) ? target : null;
 }
 
 export function parseSwitchCommand(command: string) {
-  const match = /^\/switch_([a-f0-9]{24})_([a-z0-9_]+)$/.exec(command);
-  return match && destinations.test(match[2]) ? { token: match[1], target: "/" + match[2] } : null;
+  const match = /^\/switch_([a-f0-9]{24})_([a-z0-9_-]+)$/.exec(command);
+  return match && (destinations.test(match[2]) || serviceIdFromCommand("/" + match[2])) ? { token: match[1], target: "/" + match[2] } : null;
 }
 
 // PostgreSQL row versions change when the user advances, cancels or starts a draft.

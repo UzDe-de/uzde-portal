@@ -5,6 +5,7 @@ import { getLocale } from "next-intl/server";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ServicesCatalog from "../../components/services/ServicesCatalog";
+import { getServiceCatalog } from "../../data/professional-service-catalog";
 import ServicesShareButton from "../../components/services/ServicesShareButton";
 import { imprint } from "../../data/legal/imprint";
 import { getServiceCategoryImage } from "../../lib/services/featured-services";
@@ -21,70 +22,22 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function ServicesPage() {
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
   const locale = (await getLocale()) === "de" ? "de" : "uz";
   const uz = locale === "uz";
-  const groups = uz ? [
-    {
-      id: "web",
-      title: "Web va raqamli xizmatlar",
-      summary: "Şaxsiy loyihalar, kichik bizneslar va mustaqil tadbirkorlar uçun raqamli yeçimlar.",
-      items: [
-        "Web-sayt yaratiş",
-        "Onlayn dökon yaratiş",
-        "Brending va grafik dizayn",
-        "SEO va Google Business Profile",
-        "Mijozlarni boşqariş",
-        "Mijozlar qabuli",
-        "Biznes jarayonlarini avtomatlaştiriş",
-      ],
-      itemDetails: {
-        "Web-sayt yaratiş": "Biznes, mutaxassis yoki şaxsiy loyiha uçun moslaşuvçan web-sayt, xizmatlar taqdimoti va aloqa sahifalarini rejalaştiriş.",
-        "Onlayn dökon yaratiş": "Mahsulotlar katalogi, buyurtma jarayoni va tölov integratsiyasiga mos yeçimni tanlaş.",
-        "Brending va grafik dizayn": "Logotip, ranglar, tipografiya va raqamli materiallarni yaxlit uslubda şakllantiriş.",
-        "SEO va Google Business Profile": "Web-saytni qidiruv tizimlariga moslaş va mahalliy biznes profilini tartibga soliş.",
-        "Mijozlarni boşqariş": "Mijozlar, murojaatlar va buyurtmalarni bir joyda tartibga soliş uçun mos tizimni rejalaştiriş.",
-        "Mijozlar qabuli": "Uçraşuv va qabul vaqtlarini onlayn belgilab, kalendar orqali tartibga soliş uçun yeçimlar.",
-        "Biznes jarayonlarini avtomatlaştiriş": "Takroriy kundalik vazifalar, xabarnomalar va iş jarayonlarini soddalaştiriş.",
-      },
-    },
-    { id: "it", title: "IT va texnik yordam", summary: "Raqamli iş muhitini sozlaş va saqlaş.", items: ["Kompyuter va dasturlarni sozlaş", "Microsoft 365 va Google Workspace", "E-mail va domen sozlaş", "Web-saytlarga texnik xizmat", "Ma’lumotlarni zaxiralaş va IT xavfsizligi"] },
-    { id: "career", title: "Karyera va iş", summary: "Kasbiy rivojlaniş va ariza jarayonlariga tayyorgarlik.", items: ["CV va Bewerbung tayyorlaş", "İş qidirişda yordam", "İş suhbatiga tayyorgarlik", "LinkedIn va XING profilini optimallaştiriş", "Ausbildung va Praktikum arizalari"] },
-    { id: "education", title: "Ta’lim va hujjatlar", summary: "Öqiş va akademik jarayonlarni rejalashtiriş.", items: ["Universitetga ariza tayyorlaş", "Studienkolleg va stipendiya arizalari", "Motivatsion xat va akademik CV", "Hujjatlarni tartibga soliş", "Anerkennung jarayoni böyiça taşkiliy yordam"] },
-  ] : [
-    {
-      id: "web",
-      title: "Web und digitale Dienste",
-      summary: "Digitale Lösungen für persönliche Projekte, kleine Unternehmen und Selbstständige.",
-      items: [
-        "Websites entwickeln",
-        "Onlineshops erstellen",
-        "Branding und Grafikdesign",
-        "SEO und Google Business Profile",
-        "Kundenverwaltung",
-        "Terminvergabe",
-        "Geschäftsprozesse automatisieren",
-      ],
-      itemDetails: {
-        "Websites entwickeln": "Responsive Websites mit Leistungsdarstellung und Kontaktmöglichkeiten für Unternehmen, Fachkräfte und persönliche Projekte planen.",
-        "Onlineshops erstellen": "Passende Lösungen für Produktkataloge, Bestellprozesse und Zahlungsintegration auswählen.",
-        "Branding und Grafikdesign": "Logo, Farben, Typografie und digitale Materialien in einem einheitlichen Auftritt gestalten.",
-        "SEO und Google Business Profile": "Websites für Suchmaschinen optimieren und lokale Unternehmensprofile strukturieren.",
-        "Kundenverwaltung": "Ein passendes System für Kundenkontakte, Anfragen und Aufträge planen.",
-        "Terminvergabe": "Lösungen für die Online-Terminvergabe und Kalenderorganisation planen.",
-        "Geschäftsprozesse automatisieren": "Wiederkehrende Aufgaben, Benachrichtigungen und Arbeitsabläufe vereinfachen.",
-      },
-    },
-    { id: "it", title: "IT und technischer Support", summary: "Digitale Arbeitsumgebungen einrichten und pflegen.", items: ["Computer und Software einrichten", "Microsoft 365 und Google Workspace", "E-Mail und Domains einrichten", "Technische Website-Betreuung", "Datensicherung und IT-Sicherheit"] },
-    { id: "career", title: "Karriere und Beruf", summary: "Bewerbung und berufliche Entwicklung.", items: ["Lebenslauf und Bewerbung erstellen", "Unterstützung bei der Jobsuche", "Vorbereitung auf Vorstellungsgespräche", "LinkedIn- und XING-Profil optimieren", "Bewerbungen für Ausbildung und Praktikum"] },
-    { id: "education", title: "Bildung und Dokumente", summary: "Studium und Unterlagen strukturieren.", items: ["Hochschulbewerbung vorbereiten", "Studienkolleg- und Stipendienbewerbungen", "Motivationsschreiben und akademischer Lebenslauf", "Unterlagen strukturieren", "Organisatorische Hilfe bei Anerkennungsverfahren"] },
-  ];
+  const groups = getServiceCatalog(locale);
+  const requestedCategory = (await searchParams).category;
+  const selectedCategory = typeof requestedCategory === "string" && groups.some((group) => group.id === requestedCategory) ? requestedCategory : null;
   const serviceCount = groups.reduce((count, group) => count + group.items.length, 0);
   const slides = groups.map(({ id, title, summary }) => ({ id, title, summary, image: getServiceCategoryImage(id) }));
   return (
     <><Header />
       <main className="min-h-screen bg-[#F7F7F7] pt-20 text-[#202020] dark:bg-[#111419] dark:text-zinc-100">
-        <ServicesCategoryProvider initialCategory={groups[0]?.id ?? ""}>
+        <ServicesCategoryProvider
+          key={selectedCategory ?? "default"}
+          initialCategory={selectedCategory ?? groups[0]?.id ?? ""}
+          initialExpanded={selectedCategory !== null}
+        >
           <ServicesHero locale={locale} slides={slides} />
         <section id="services-catalog" aria-labelledby="services-catalog-title" className="scroll-mt-28 border-t border-zinc-300 px-[clamp(16px,3.3vw,112px)] pb-10 pt-5 sm:pb-20 sm:pt-8 dark:border-zinc-700">
           <div className="mx-auto max-w-[var(--uzde-layout-width)]">

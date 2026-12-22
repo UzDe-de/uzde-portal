@@ -4,15 +4,16 @@ import type { PoolClient } from "pg";
 import { isTelegramAdmin, telegramAdminIds } from "./admin-access";
 import { queueInquiryAnswer, validInquiryAnswer } from "./inquiry-answer";
 import type { BotLocale } from "./types";
+import { serviceInquiryLabel } from "../../services/service-inquiry";
 
 type Inquiry = {
-  id: string; kind: "contact" | "talk_question"; title: string | null;
+  id: string; kind: "contact" | "talk_question"; title: string | null; service_id: string | null;
   first_name: string | null; body: string; answer_text: string | null;
   reviewed_at: Date | null; locale: BotLocale;
 };
 type Draft = { inquiry_id: string; nonce: string; body: string | null };
 type Reply = { body: string; keyboard?: object; admin: boolean };
-const selectInquiry = `SELECT i.id,i.kind,i.body,i.answer_text,i.reviewed_at,
+const selectInquiry = `SELECT i.id,i.kind,i.body,i.answer_text,i.reviewed_at,i.service_id,
   u.first_name,u.locale,t.title FROM telegram_bot_inquiries i
   JOIN telegram_bot_users u ON u.telegram_user_id=i.telegram_user_id
   LEFT JOIN uzde_talks t ON t.id=i.talk_id`;
@@ -22,14 +23,14 @@ const short = (value: string, n: number) => value.length > n ? value.slice(0,n-1
 function card(row: Inquiry, locale: BotLocale, fresh = false) {
   const de = locale === "de";
   const t = (uz: string, german: string) => de ? german : uz;
-  const category = row.kind === "talk_question" ? "UzDe. Talks" : t("Murojaat","Kontaktanfrage");
+  const category = row.service_id ? t("Xizmat böyiça murojaat","Dienstleistungsanfrage") : row.kind === "talk_question" ? "UzDe. Talks" : t("Murojaat","Kontaktanfrage");
   const who = short(row.first_name || t("Telegram foydalanuvçisi","Telegram-Nutzer"),128);
   const state = row.answer_text !== null ? t("Javob yozilgan","Antwort erfasst")
     : row.reviewed_at ? t("Körib çiqildi","Gelesen") : t("Yangi","Neu");
   const body = [
     `${fresh ? "📩 " : ""}${category} #${row.id} · ${state}`,
     `${t("Foydalanuvçi","Nutzer")}: ${who} · ${row.locale.toUpperCase()}`,
-    row.title ? `${t("Tadbir","Veranstaltung")}: ${short(row.title,250)}` : "",
+    row.service_id ? `${t("Xizmat","Dienstleistung")}: ${short(serviceInquiryLabel(row.service_id,locale),250)}` : row.title ? `${t("Tadbir","Veranstaltung")}: ${short(row.title,250)}` : "",
     `${t(row.kind === "talk_question" ? "Savol" : "Murojaat","Nachricht")}:\n${row.body}`,
   ].filter(Boolean).join("\n\n");
   const keyboard = {inline_keyboard:[
@@ -115,7 +116,7 @@ export async function handleAdminInbox(
     const rows = (await client.query<Inquiry>(selectInquiry+" WHERE i.answer_text IS NULL ORDER BY i.created_at DESC,i.id DESC LIMIT 10")).rows;
     if (!rows.length) return response(t("Javob kutilayotgan murojaatlar yöq.","Keine offenen Anfragen."));
     const body = t("Javob kutilayotgan murojaatlar · Sönggi 10 ta","Offene Anfragen · Letzte 10")+"\n\n"+
-      rows.map(row=>`#${row.id} · ${row.kind==="talk_question"?"UzDe. Talks":t("Murojaat","Kontakt")}\n${short(row.body,220)}`).join("\n\n");
+      rows.map(row=>`#${row.id} · ${row.service_id?short(serviceInquiryLabel(row.service_id,locale),100):row.kind==="talk_question"?"UzDe. Talks":t("Murojaat","Kontakt")}\n${short(row.body,220)}`).join("\n\n");
     return response(body,{inline_keyboard:[
       ...rows.map(row=>[{text:`#${row.id} · ${t("Oçiş","Öffnen")}`,callback_data:`/admin_open_${row.id}`}]),
       [{text:t("Admin paneli","Adminbereich"),url:`https://uzde.de/${locale}/admin/bot/inbox`}],

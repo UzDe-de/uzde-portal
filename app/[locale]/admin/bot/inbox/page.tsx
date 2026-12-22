@@ -5,11 +5,13 @@ import { queueInquiryAnswer, validInquiryAnswer } from "@/lib/telegram/bot/inqui
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { Link } from "@/i18n/navigation";
+import { serviceInquiryLabel } from "@/lib/services/service-inquiry";
 
 type InboxRow = {
   id: string;
   kind: "contact" | "talk_question";
   talk_title: string | null;
+  service_id: string | null;
   first_name: string | null;
   telegram_user_id: string;
   locale: "uz" | "de";
@@ -32,7 +34,7 @@ export default async function BotInbox({ searchParams }: { searchParams: Promise
   const t = (uz: string, german: string) => de ? german : uz;
   const path = `/${locale}/admin/bot/inbox`;
   const filters = await searchParams;
-  const kind = filters.kind === "contact" || filters.kind === "talk_question" ? filters.kind : "all";
+  const kind = filters.kind === "contact" || filters.kind === "talk_question" || filters.kind === "service" ? filters.kind : "all";
   const status = filters.status === "new" || filters.status === "reviewed" || filters.status === "answered" ? filters.status : "all";
 
   async function review(form: FormData) {
@@ -65,7 +67,10 @@ export default async function BotInbox({ searchParams }: { searchParams: Promise
   }
 
   const db = getDb();
-  const where = `($1='all' OR i.kind=$1) AND ($2='all'
+  const where = `($1='all'
+    OR ($1='service' AND i.kind='contact' AND i.service_id IS NOT NULL)
+    OR ($1='contact' AND i.kind='contact' AND i.service_id IS NULL)
+    OR ($1='talk_question' AND i.kind='talk_question')) AND ($2='all'
     OR ($2='new' AND i.reviewed_at IS NULL)
     OR ($2='reviewed' AND i.reviewed_at IS NOT NULL AND i.answer_text IS NULL)
     OR ($2='answered' AND i.answer_text IS NOT NULL))`;
@@ -73,13 +78,13 @@ export default async function BotInbox({ searchParams }: { searchParams: Promise
   const pages = Math.max(1, Math.ceil(count / limit));
   const requested = Number(filters.page);
   const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, pages) : 1;
-  const rows = (await db.query<InboxRow>(`SELECT i.id,i.kind,t.title AS talk_title,u.first_name,i.telegram_user_id,u.locale,i.body,i.created_at,i.reviewed_at,i.answer_text,o.sent_at,o.failed_at
+  const rows = (await db.query<InboxRow>(`SELECT i.id,i.kind,i.service_id,t.title AS talk_title,u.first_name,i.telegram_user_id,u.locale,i.body,i.created_at,i.reviewed_at,i.answer_text,o.sent_at,o.failed_at
     FROM telegram_bot_inquiries i JOIN telegram_bot_users u ON u.telegram_user_id=i.telegram_user_id
     LEFT JOIN uzde_talks t ON t.id=i.talk_id LEFT JOIN telegram_bot_outbox o ON o.id=i.answer_outbox_id
     WHERE ${where} ORDER BY i.created_at DESC,i.id DESC LIMIT $3 OFFSET $4`, [kind,status,limit,(page-1)*limit])).rows;
   const href = (nextKind: string, nextStatus: string, nextPage = 1) =>
     `/admin/bot/inbox?kind=${nextKind}&status=${nextStatus}&page=${nextPage}`;
-  const kinds = [["all",t("Barçasi","Alle")],["talk_question",t("UzDe. Talks savollari","UzDe. Talks Fragen")],["contact",t("Murojaatlar","Kontaktanfragen")]];
+  const kinds = [["all",t("Barçasi","Alle")],["talk_question",t("UzDe. Talks savollari","UzDe. Talks Fragen")],["contact",t("Umumiy murojaatlar","Kontaktanfragen")],["service",t("Xizmatlar","Dienstleistungsanfragen")]];
   const statuses = [["all",t("Barça holatlar","Alle Status")],["new",t("Yangi","Neu")],["reviewed",t("Körib çiqilgan","Gelesen")],["answered",t("Javob yozilgan","Antwort erfasst")]];
 
   return <main className="mx-auto max-w-5xl space-y-6 px-5 py-10 pb-28">
@@ -97,10 +102,10 @@ export default async function BotInbox({ searchParams }: { searchParams: Promise
       const state=row.sent_at?t("Javob yetkazildi","Antwort zugestellt"):row.failed_at?t("Yetkazib bölmadi","Zustellung fehlgeschlagen"):row.answer_text?t("Yuboriş navbatida","Versand geplant"):row.reviewed_at?t("Körib çiqildi","Gelesen"):t("Yangi","Neu");
       return <article key={row.id} className="space-y-3 rounded-2xl border border-zinc-200 p-5 dark:border-white/15">
         <div className="flex flex-wrap justify-between gap-2 text-sm">
-          <span className="font-semibold">#{row.id} · {row.kind==="contact"?t("Murojaat","Kontaktanfrage"):"UzDe. Talks"}</span>
+          <span className="font-semibold">#{row.id} · {row.service_id?t("Xizmat böyiça murojaat","Dienstleistungsanfrage"):row.kind==="contact"?t("Murojaat","Kontaktanfrage"):"UzDe. Talks"}</span>
           <span className={row.failed_at?"text-red-600 dark:text-red-400":"text-emerald-700 dark:text-emerald-400"}>{state}</span>
         </div>
-        {row.talk_title && <h2 className="break-words font-semibold">{row.talk_title}</h2>}
+        {row.service_id ? <h2 className="break-words font-semibold">{serviceInquiryLabel(row.service_id,locale)}</h2> : row.talk_title && <h2 className="break-words font-semibold">{row.talk_title}</h2>}
         <p className="break-words text-sm opacity-75">{row.first_name || t("Telegram foydalanuvçisi","Telegram-Nutzer")} · ID {row.telegram_user_id} · {row.locale.toUpperCase()} · {new Date(row.created_at).toLocaleString("de-DE",{timeZone:"Europe/Berlin",dateStyle:"medium",timeStyle:"short"})}</p>
         <p className="whitespace-pre-wrap break-words">{row.body}</p>
         {!row.reviewed_at && <BotActionForm action={review} de={de}><input type="hidden" name="id" value={row.id}/><button className={button}>{t("Körib çiqildi deb belgilash","Als gelesen markieren")}</button></BotActionForm>}

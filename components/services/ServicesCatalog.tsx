@@ -3,19 +3,28 @@
 import { useServicesCategory } from "./ServicesCategoryContext";
 import ServiceContactLink from "./ServiceContactLink";
 
-type Group = Readonly<{
-  id: string;
-  title: string;
-  summary: string;
-  items: ReadonlyArray<string>;
-  itemDetails?: Readonly<Record<string, string | undefined>>;
-}>;
+import type { CatalogGroup, CatalogItem } from "../../data/professional-service-catalog";
 
 type Props = Readonly<{
-  groups: ReadonlyArray<Group>;
+  groups: readonly CatalogGroup[];
   locale: "uz" | "de";
   contactEmail: string;
 }>;
+
+function ServiceDetails({ item, locale, email }: { item: CatalogItem; locale: Props["locale"]; email: string }) {
+  return (
+    <>
+      <p>{item.description}</p>
+      <ul className="mt-3 list-disc space-y-1.5 pl-5 marker:text-teal-700 dark:marker:text-teal-300">
+        {item.includes.map((entry) => (
+          <li key={entry}>{entry}</li>
+        ))}
+      </ul>
+      {item.note && <p className="mt-3 text-xs leading-6 text-zinc-600 dark:text-zinc-400 sm:text-sm">{item.note}</p>}
+      <ServiceContactLink service={item.title} serviceId={item.id} locale={locale} email={email} />
+    </>
+  );
+}
 
 export default function ServicesCatalog({ groups, locale, contactEmail }: Props) {
   const { category, mobileCategory, selectCategory, toggleMobileCategory } = useServicesCategory();
@@ -56,17 +65,15 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                 <p className="py-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{group.summary}</p>
                 <ol className="divide-y divide-zinc-300 dark:divide-zinc-700">
                   {group.items.map((item, itemIndex) => (
-                    <li key={item}>
+                    <li key={item.id}>
                       <details className="group/detail">
                         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-600 dark:hover:text-teal-300 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
                           <span className="w-6 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{String(itemIndex + 1).padStart(2, "0")}</span>
-                          <span className="min-w-0 flex-1 text-sm font-medium leading-6">{item}</span>
+                          <span className="min-w-0 flex-1 text-sm font-medium leading-6">{item.title}</span>
                           <span aria-hidden="true" className="shrink-0 text-base text-teal-700 transition-transform duration-200 group-open/detail:rotate-90 dark:text-teal-300 motion-reduce:transition-none">↗</span>
                         </summary>
                         <div className="pb-4 pl-9 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                          <p>{group.itemDetails?.[item] ?? group.summary}</p>
-                          <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{group.itemDetails?.[item] ? (uz ? "Xizmat hajmi va narxi loyiha böyiça alohida kelişiladi." : "Umfang und Preis werden projektbezogen vereinbart.") : (uz ? "Bu yönaliş hozirça konsept sifatida körsatilgan; alohida xizmat tafsilotlari hali e’lon qilinmagan." : "Dieser Bereich ist derzeit ein Konzept; weitere Leistungsdetails sind noch nicht veröffentlicht.")}</p>
-                          <ServiceContactLink service={item} locale={locale} email={contactEmail} />
+                          <ServiceDetails item={item} locale={locale} email={contactEmail} />
                         </div>
                       </details>
                     </li>
@@ -114,22 +121,18 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                 <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{group.items.length} / {String(group.items.length).padStart(2, "0")}</span>
               </div>
               <ol className="divide-y divide-zinc-300 dark:divide-zinc-700">
-                {group.items.map((item) => (
-                  <li key={item}>
+                {group.items.map((item, itemIndex) => (
+                  <li key={item.id}>
                     <details className="group/detail">
                       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 rounded-sm py-4 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:hover:text-teal-300 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
                         <span className="w-7 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                          {String(group.items.indexOf(item) + 1).padStart(2, "0")}
+                          {String(itemIndex + 1).padStart(2, "0")}
                         </span>
-                        <span className="min-w-0 flex-1 text-base font-medium leading-6 sm:text-lg">{item}</span>
+                        <span className="min-w-0 flex-1 text-base font-medium leading-6 sm:text-lg">{item.title}</span>
                         <span aria-hidden="true" className="shrink-0 text-lg text-teal-700 transition-transform duration-200 group-open/detail:rotate-90 dark:text-teal-300 motion-reduce:transition-none">↗</span>
                       </summary>
-                      <div className="pb-6 pl-11 pr-8 text-sm leading-7 text-zinc-600 dark:text-zinc-300">
-                        <p>{group.itemDetails?.[item] ?? group.summary}</p>
-                        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                          {group.itemDetails?.[item] ? (uz ? "Xizmat hajmi va narxi loyiha böyiça alohida kelişiladi." : "Umfang und Preis werden projektbezogen vereinbart.") : (uz ? "Bu yönaliş hozirça konsept sifatida körsatilgan; alohida xizmat tafsilotlari hali e’lon qilinmagan." : "Dieser Bereich ist derzeit ein Konzept; weitere Leistungsdetails sind noch nicht veröffentlicht.")}
-                        </p>
-                        <ServiceContactLink service={item} locale={locale} email={contactEmail} />
+                      <div className="max-w-3xl pb-6 pl-11 pr-8 text-sm leading-7 text-zinc-600 dark:text-zinc-300 sm:text-base">
+                        <ServiceDetails item={item} locale={locale} email={contactEmail} />
                       </div>
                     </details>
                   </li>

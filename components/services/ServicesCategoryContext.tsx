@@ -15,11 +15,19 @@ type CategoryContext = {
 
 const ServicesCategoryContext = createContext<CategoryContext | null>(null);
 
-export function ServicesCategoryProvider({ initialCategory, children }: { initialCategory: string; children: ReactNode }) {
+export function ServicesCategoryProvider({
+  initialCategory,
+  initialExpanded = false,
+  children,
+}: {
+  initialCategory: string;
+  initialExpanded?: boolean;
+  children: ReactNode;
+}) {
   const [category, setCategory] = useState(initialCategory);
-  const [mobileCategory, setMobileCategory] = useState<string | null>(null);
+  const [mobileCategory, setMobileCategory] = useState<string | null>(initialExpanded ? initialCategory : null);
   const [heroCategory, setHeroCategory] = useState(initialCategory);
-  const [playOverride, setPlayOverride] = useState<boolean | null>(null);
+  const [playOverride, setPlayOverride] = useState<boolean | null>(initialExpanded ? false : null);
 
   function selectCategory(id: string) {
     setCategory(id);

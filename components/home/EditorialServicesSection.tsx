@@ -1,48 +1,55 @@
 import Image from "next/image";
 import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getServiceCatalog } from "@/data/professional-service-catalog";
 
-const entries = [
-  {
-    slug: "bewerbung",
-    categoryUz: "KARYERA",
-    categoryDe: "KARRIERE",
-    uz: "Rezyume va işga ariza",
-    de: "Lebenslauf und Bewerbung",
-    descUz: "Nemis standartlariga mos CV, motivatsion xat va ariza hujjatlari.",
-    descDe: "Lebenslauf, Anschreiben und Bewerbungsunterlagen.",
-  },
-  {
-    slug: "academic-documents",
-    categoryUz: "TA’LIM",
-    categoryDe: "BILDUNG",
-    uz: "Akademik hujjatlar",
-    de: "Akademische Unterlagen",
-    descUz: "Universitet hujjatlarini tartibga kelti­riş va jarayon böyiça yönal­tiriş.",
-    descDe: "Unterlagen für Hochschulbewerbungen vorbereiten und formal prüfen.",
-  },
-  {
+type CardPresentation = Readonly<{
+  slug: string;
+  categoryUz: string;
+  categoryDe: string;
+  descUz: string;
+  descDe: string;
+}>;
+
+// The catalogue owns the category order and titles. Only card presentation lives here.
+const entries: Readonly<Record<string, CardPresentation | undefined>> = {
+  web: {
     slug: "web-development",
     categoryUz: "WEB",
     categoryDe: "WEB",
-    uz: "Web-sayt yaratiş",
-    de: "Webentwicklung",
-    descUz: "Şaxsiy loyihalar va bizneslar uçun zamonaviy web-saytlar.",
-    descDe: "Moderne Websites für Projekte, Fachkräfte und Unternehmen.",
+    descUz: "Web-saytlar, onlayn dökonlar va biznes tizimlari.",
+    descDe: "Websites, Onlineshops und digitale Geschäftslösungen.",
   },
-  {
+  it: {
     slug: "it-support",
     categoryUz: "IT",
     categoryDe: "IT",
-    uz: "IT va texnik yordam",
-    de: "IT und technischer Support",
-    descUz: "Microsoft 365, kompyuterlar, serverlar va tarmoqlar böyiça yordam.",
-    descDe: "Unterstützung bei Microsoft 365, Systemen, Servern und Netzwerken.",
+    descUz: "Kompyuterlar, Microsoft 365, fayl serverlari va tarmoqlar.",
+    descDe: "Computer, Microsoft 365, Dateiserver und Netzwerke.",
   },
-] as const;
+  career: {
+    slug: "bewerbung",
+    categoryUz: "KARYERA",
+    categoryDe: "KARRIERE",
+    descUz: "CV, iş qidiriş, iş suhbatlari va Ausbildung arizalari.",
+    descDe: "Lebenslauf, Jobsuche, Vorstellungsgespräche und Ausbildungsbewerbungen.",
+  },
+  education: {
+    slug: "academic-documents",
+    categoryUz: "TA’LIM",
+    categoryDe: "BILDUNG",
+    descUz: "Universitetga ariza, akademik hujjatlar va öqişga tayyorgarlik.",
+    descDe: "Hochschulbewerbungen, akademische Unterlagen und Studienvorbereitung.",
+  },
+};
 
 export default async function EditorialServicesSection() {
-  const de = (await getLocale()) === "de";
+  const locale = (await getLocale()) === "de" ? "de" : "uz";
+  const de = locale === "de";
+  const cards = getServiceCatalog(locale).flatMap(({ id, title }) => {
+    const entry = entries[id];
+    return entry ? [{ ...entry, id, title }] : [];
+  });
 
   return (
     <section
@@ -59,21 +66,21 @@ export default async function EditorialServicesSection() {
         </h2>
         <p className="mx-auto mt-6 max-w-[65ch] text-center text-base leading-7 text-zinc-600 sm:text-lg dark:text-zinc-400">
           {de
-            ? "Praktische Dienstleistungen rund um Karriere, Bildung und digitale Technologien."
-            : "Germaniyada karyera, ta’lim va raqamli texnologiyalar böyiça amaliy xizmatlar."}
+            ? "Praktische Dienstleistungen rund um digitale Technologien, IT, Karriere und Bildung."
+            : "Germaniyada raqamli texnologiyalar, IT, karyera va ta’lim böyiça amaliy xizmatlar."}
         </p>
 
         <div className="mt-9 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:items-stretch">
-          {entries.map((entry, index) => (
+          {cards.map((entry, index) => (
             <Link
-              key={entry.slug}
-              href={`/uzde-services/${entry.slug}`}
+              key={entry.id}
+              href={`/services?category=${encodeURIComponent(entry.id)}#services-catalog`}
               className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white transition-colors hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-600 dark:border-[var(--uzde-home-border)] dark:bg-[var(--uzde-home-card)] dark:hover:border-zinc-600"
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                 <Image
                   src={`/images/home/services/${entry.slug}-v2.webp`}
-                  alt={de ? entry.de : entry.uz}
+                  alt={entry.title}
                   fill
                   sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.035]"
@@ -85,7 +92,7 @@ export default async function EditorialServicesSection() {
                 </p>
                 <div className="mt-4 flex items-start justify-between gap-4">
                   <h3 className="min-w-0 text-[clamp(20px,1.6vw,28px)] font-semibold leading-tight tracking-[-0.03em]">
-                    {de ? entry.de : entry.uz}
+                    {entry.title}
                   </h3>
                   <span aria-hidden="true" className="shrink-0 text-2xl leading-none transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
                 </div>
@@ -97,7 +104,7 @@ export default async function EditorialServicesSection() {
           ))}
         </div>
         <Link
-          href="/uzde-services"
+          href="/services"
           className="mt-10 inline-flex min-h-11 items-center border-b border-current text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-600"
         >
           {de ? "Alle Dienstleistungen" : "Barça xizmatlar"} <span aria-hidden="true" className="ml-3">↗</span>
