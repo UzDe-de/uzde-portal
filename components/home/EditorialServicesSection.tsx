@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getServiceCatalog } from "@/data/professional-service-catalog";
+import { getServiceCategories } from "@/data/professional-service-catalog";
 
 type CardPresentation = Readonly<{
   slug: string;
@@ -46,7 +46,7 @@ const entries: Readonly<Record<string, CardPresentation | undefined>> = {
 export default async function EditorialServicesSection() {
   const locale = (await getLocale()) === "de" ? "de" : "uz";
   const de = locale === "de";
-  const cards = getServiceCatalog(locale).flatMap(({ id, title }) => {
+  const cards = getServiceCategories(locale).flatMap(({ id, title }) => {
     const entry = entries[id];
     return entry ? [{ ...entry, id, title }] : [];
   });

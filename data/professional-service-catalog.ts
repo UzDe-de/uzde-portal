@@ -748,6 +748,12 @@ const categories: readonly CategoryDefinition[] = [
   },
 ];
 
+// Category presentation remains fixed. Service entries below are the original seed,
+// retained for migration/regression tests, not runtime catalogue reads.
+export function getServiceCategories(locale: Locale): readonly Omit<CatalogGroup, "items">[] {
+  return categories.map(group => ({ id: group.id, title: group.title[locale], summary: group.summary[locale] }));
+}
+
 export function getServiceCatalogEntry(id: string, locale: Locale): { title: string; categoryTitle: string } | null {
   for (const group of categories) {
     const item = group.items.find((service) => service.id === id);

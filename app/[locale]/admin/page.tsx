@@ -40,7 +40,7 @@ const copy = {
 
     servicesTitle: "Xizmatlar",
     servicesDescription:
-      "Tarjima, huquq, soliq, tibbiyot, hunarmandchilik va boshqa xizmat yo‘nalishlarini boshqaring.",
+      "Web, IT, karyera va ta’lim xizmatlari katalogini boshqaring.",
     servicesAction: "Xizmatlarni boshqarish",
 
     specialistsTitle: "Mutaxassislar",
@@ -110,7 +110,7 @@ const copy = {
 
     servicesTitle: "Dienstleistungen",
     servicesDescription:
-      "Verwalten Sie Übersetzung, Recht, Steuern, Medizin, Handwerk und weitere Dienstleistungsbereiche.",
+      "Verwalten Sie den Katalog für Web, IT, Karriere und Bildung.",
     servicesAction: "Dienstleistungen verwalten",
 
     specialistsTitle: "Fachkräfte",

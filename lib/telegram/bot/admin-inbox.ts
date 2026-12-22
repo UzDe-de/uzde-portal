@@ -5,6 +5,7 @@ import { isTelegramAdmin, telegramAdminIds } from "./admin-access";
 import { queueInquiryAnswer, validInquiryAnswer } from "./inquiry-answer";
 import type { BotLocale } from "./types";
 import { serviceInquiryLabel } from "../../services/service-inquiry";
+import type { ServiceLookup } from "../../services/professional-service-model";
 
 type Inquiry = {
   id: string; kind: "contact" | "talk_question"; title: string | null; service_id: string | null;
@@ -20,7 +21,7 @@ const selectInquiry = `SELECT i.id,i.kind,i.body,i.answer_text,i.reviewed_at,i.s
 
 const short = (value: string, n: number) => value.length > n ? value.slice(0,n-1)+"…" : value;
 
-function card(row: Inquiry, locale: BotLocale, fresh = false) {
+function card(row: Inquiry, locale: BotLocale, lookup: ServiceLookup, fresh = false) {
   const de = locale === "de";
   const t = (uz: string, german: string) => de ? german : uz;
   const category = row.service_id ? t("Xizmat böyiça murojaat","Dienstleistungsanfrage") : row.kind === "talk_question" ? "UzDe. Talks" : t("Murojaat","Kontaktanfrage");
@@ -30,7 +31,7 @@ function card(row: Inquiry, locale: BotLocale, fresh = false) {
   const body = [
     `${fresh ? "📩 " : ""}${category} #${row.id} · ${state}`,
     `${t("Foydalanuvçi","Nutzer")}: ${who} · ${row.locale.toUpperCase()}`,
-    row.service_id ? `${t("Xizmat","Dienstleistung")}: ${short(serviceInquiryLabel(row.service_id,locale),250)}` : row.title ? `${t("Tadbir","Veranstaltung")}: ${short(row.title,250)}` : "",
+    row.service_id ? `${t("Xizmat","Dienstleistung")}: ${short(serviceInquiryLabel(row.service_id,locale,lookup),250)}` : row.title ? `${t("Tadbir","Veranstaltung")}: ${short(row.title,250)}` : "",
     `${t(row.kind === "talk_question" ? "Savol" : "Murojaat","Nachricht")}:\n${row.body}`,
   ].filter(Boolean).join("\n\n");
   const keyboard = {inline_keyboard:[
@@ -43,7 +44,7 @@ function card(row: Inquiry, locale: BotLocale, fresh = false) {
 }
 
 // Save notification jobs in the same transaction as the new inquiry.
-export async function notifyInquiryAdmins(client: PoolClient, inquiryId: string): Promise<void> {
+export async function notifyInquiryAdmins(client: PoolClient, inquiryId: string, lookup: ServiceLookup): Promise<void> {
   const ids = telegramAdminIds();
   if (!ids.length) return;
   const admins = (await client.query<{ chat_id: string; locale: BotLocale }>(
@@ -52,7 +53,7 @@ export async function notifyInquiryAdmins(client: PoolClient, inquiryId: string)
   const row = (await client.query<Inquiry>(selectInquiry+" WHERE i.id=$1",[inquiryId])).rows[0];
   if (!row) throw new Error("Missing newly saved inquiry");
   for (const admin of admins) {
-    const message = card(row,admin.locale,true);
+    const message = card(row,admin.locale,lookup,true);
     await client.query(
       "INSERT INTO telegram_bot_outbox(chat_id,body,keyboard,dedupe_key,kind) VALUES($1,$2,$3,$4,'admin_inquiry') ON CONFLICT DO NOTHING",
       [admin.chat_id,message.body,JSON.stringify(message.keyboard),`inquiry-admin:${inquiryId}:${admin.chat_id}`]);
@@ -61,7 +62,7 @@ export async function notifyInquiryAdmins(client: PoolClient, inquiryId: string)
 
 export async function handleAdminInbox(
   client: PoolClient, adminId: number, locale: BotLocale,
-  cmd: string, text: string, hasContact: boolean, userFlowActive: boolean,
+  cmd: string, text: string, hasContact: boolean, userFlowActive: boolean, lookup: ServiceLookup,
 ): Promise<Reply | null> {
   const de = locale === "de";
   const t = (uz: string, german: string) => de ? german : uz;
@@ -116,7 +117,7 @@ export async function handleAdminInbox(
     const rows = (await client.query<Inquiry>(selectInquiry+" WHERE i.answer_text IS NULL ORDER BY i.created_at DESC,i.id DESC LIMIT 10")).rows;
     if (!rows.length) return response(t("Javob kutilayotgan murojaatlar yöq.","Keine offenen Anfragen."));
     const body = t("Javob kutilayotgan murojaatlar · Sönggi 10 ta","Offene Anfragen · Letzte 10")+"\n\n"+
-      rows.map(row=>`#${row.id} · ${row.service_id?short(serviceInquiryLabel(row.service_id,locale),100):row.kind==="talk_question"?"UzDe. Talks":t("Murojaat","Kontakt")}\n${short(row.body,220)}`).join("\n\n");
+      rows.map(row=>`#${row.id} · ${row.service_id?short(serviceInquiryLabel(row.service_id,locale,lookup),100):row.kind==="talk_question"?"UzDe. Talks":t("Murojaat","Kontakt")}\n${short(row.body,220)}`).join("\n\n");
     return response(body,{inline_keyboard:[
       ...rows.map(row=>[{text:`#${row.id} · ${t("Oçiş","Öffnen")}`,callback_data:`/admin_open_${row.id}`}]),
       [{text:t("Admin paneli","Adminbereich"),url:`https://uzde.de/${locale}/admin/bot/inbox`}],
@@ -127,14 +128,14 @@ export async function handleAdminInbox(
   const [,action,id] = match;
   const row = (await client.query<Inquiry>(selectInquiry+" WHERE i.id=$1",[id])).rows[0];
   if (!row) return response(t("Murojaat topilmadi.","Anfrage nicht gefunden."));
-  if (action === "open") return {...card(row,locale),admin:true};
+  if (action === "open") return {...card(row,locale,lookup),admin:true};
   if (action === "review") {
     await client.query("UPDATE telegram_bot_inquiries SET reviewed_at=COALESCE(reviewed_at,NOW()) WHERE id=$1",[id]);
-    return response(t(`#${id} · Körib çiqildi.`,`#${id} · Als gelesen markiert.`),card({...row,reviewed_at:new Date()},locale).keyboard);
+    return response(t(`#${id} · Körib çiqildi.`,`#${id} · Als gelesen markiert.`),card({...row,reviewed_at:new Date()},locale,lookup).keyboard);
   }
   if (row.answer_text !== null) return response(t("Bu murojaatga avval javob berilgan.","Diese Anfrage wurde bereits beantwortet."));
   if (userFlowActive) return response(t("Avval faol röyxatdan ötiş yoki murojaat jarayonini yakunlang yoki /cancel orqali bekor qiling.","Schließe zuerst die laufende Anmeldung oder Anfrage ab oder brich sie mit /cancel ab."));
   const nonce = randomBytes(12).toString("hex");
   await client.query("INSERT INTO telegram_bot_admin_replies(admin_id,inquiry_id,nonce) VALUES($1,$2,$3)",[adminId,id,nonce]);
-  return response(card(row,locale).body+"\n\n"+t("Javob matnini bitta xabarda yozing. Keyin uni tasdiqlaysiz.","Schreibe die Antwort in einer Nachricht. Danach bestätigst du sie."),draftKeyboard({inquiry_id:id,nonce,body:null}));
+  return response(card(row,locale,lookup).body+"\n\n"+t("Javob matnini bitta xabarda yozing. Keyin uni tasdiqlaysiz.","Schreibe die Antwort in einer Nachricht. Danach bestätigst du sie."),draftKeyboard({inquiry_id:id,nonce,body:null}));
 }

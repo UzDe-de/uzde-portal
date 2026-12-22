@@ -5,7 +5,8 @@ import { getLocale } from "next-intl/server";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ServicesCatalog from "../../components/services/ServicesCatalog";
-import { getServiceCatalog } from "../../data/professional-service-catalog";
+import { getDb } from "../../lib/db";
+import { getPublishedServiceCatalog } from "../../lib/services/professional-service-repository";
 import ServicesShareButton from "../../components/services/ServicesShareButton";
 import { imprint } from "../../data/legal/imprint";
 import { getServiceCategoryImage } from "../../lib/services/featured-services";
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
   const locale = (await getLocale()) === "de" ? "de" : "uz";
   const uz = locale === "uz";
-  const groups = getServiceCatalog(locale);
+  const groups = await getPublishedServiceCatalog(getDb(), locale);
   const requestedCategory = (await searchParams).category;
   const selectedCategory = typeof requestedCategory === "string" && groups.some((group) => group.id === requestedCategory) ? requestedCategory : null;
   const serviceCount = groups.reduce((count, group) => count + group.items.length, 0);

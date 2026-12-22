@@ -3,15 +3,16 @@ import type { PoolClient } from "pg";
 import type { BotLocale } from "./types";
 import { notifyInquiryAdmins } from "./admin-inbox";
 import { serviceInquiryLabel, serviceIdFromCommand } from "../../services/service-inquiry";
+import type { ServiceLookup } from "../../services/professional-service-model";
 
 export type InquiryKind = "contact" | "talk_question";
 export type Composition = { kind: InquiryKind; talk_id: string | null; service_id: string | null };
 const privacy = (locale: BotLocale) => `https://uzde.de/${locale}/privacy`;
 
-export function inquiryPrompt(kind: InquiryKind, locale: BotLocale, serviceId: string | null = null) {
+export function inquiryPrompt(kind: InquiryKind, locale: BotLocale, lookup: ServiceLookup, serviceId: string | null = null) {
   const de = locale === "de";
   if (kind === "contact" && serviceId) {
-    const title = serviceInquiryLabel(serviceId, locale).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const title = serviceInquiryLabel(serviceId, locale, lookup).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return [
       `<b>${de ? "Dienstleistungsanfrage" : "Xizmat böyiça murojaat"}</b>\n${title}`,
       de ? "Beschreibe in einer Nachricht, wobei du Unterstützung brauchst. Wenn relevant, nenne die Ausgangssituation und deinen gewünschten Zeitrahmen." : "Qanday yordam kerakligini bitta xabarda yozing. Zarur bölsa, mavjud holat va sizga qulay muddatni ham körsating.",
@@ -36,8 +37,8 @@ export function inquiryPrompt(kind: InquiryKind, locale: BotLocale, serviceId: s
   return [instruction, recommendation, delivery, `<a href="${privacy(locale)}">${de ? "Datenschutzerklärung" : "Maxfiylik qoidalari"}</a>`].join("\n\n");
 }
 
-export async function beginComposition(client: PoolClient, userId: number, kind: InquiryKind, talkId: string | null, serviceId: string | null = null) {
-  if (serviceId !== null && (kind !== "contact" || !serviceIdFromCommand(`/svc_${serviceId}`))) {
+export async function beginComposition(client: PoolClient, userId: number, kind: InquiryKind, talkId: string | null, lookup: ServiceLookup, serviceId: string | null = null) {
+  if (serviceId !== null && (kind !== "contact" || !serviceIdFromCommand(`/svc_${serviceId}`, lookup))) {
     throw new Error("Invalid service inquiry");
   }
   await client.query(
@@ -46,7 +47,7 @@ export async function beginComposition(client: PoolClient, userId: number, kind:
   );
 }
 
-export async function saveInquiry(client: PoolClient, userId: number, composition: Composition, body: string): Promise<"saved" | "closed" | "limited" | "invalid"> {
+export async function saveInquiry(client: PoolClient, userId: number, composition: Composition, body: string, lookup: ServiceLookup): Promise<"saved" | "closed" | "limited" | "invalid"> {
   if (!body || body.length > 3000 || body.includes("\0")) return "invalid";
   if (composition.kind === "talk_question") {
     const event = await client.query("SELECT id FROM uzde_talks WHERE id=$1 AND enabled AND starts_at>NOW() FOR SHARE", [composition.talk_id]);
@@ -58,12 +59,12 @@ export async function saveInquiry(client: PoolClient, userId: number, compositio
   const count = await client.query<{ total: number }>("SELECT COUNT(*)::int AS total FROM telegram_bot_inquiries WHERE telegram_user_id=$1 AND created_at>NOW()-interval '1 hour'", [userId]);
   if (count.rows[0].total >= 10) return "limited";
   const inserted = await client.query<{ id: string }>("INSERT INTO telegram_bot_inquiries(telegram_user_id,kind,talk_id,body,service_id) VALUES($1,$2,$3,$4,$5) RETURNING id", [userId, composition.kind, composition.talk_id, body, composition.service_id]);
-  await notifyInquiryAdmins(client,inserted.rows[0].id);
+  await notifyInquiryAdmins(client,inserted.rows[0].id,lookup);
   await client.query("DELETE FROM telegram_bot_compositions WHERE telegram_user_id=$1", [userId]);
   return "saved";
 }
 
-export async function inquiryHistory(client: PoolClient, userId: number, locale: BotLocale) {
+export async function inquiryHistory(client: PoolClient, userId: number, locale: BotLocale, lookup: ServiceLookup) {
   const de = locale === "de";
   const rows = (await client.query<{
     id: string; kind: InquiryKind; title: string | null; body: string; answer_text: string | null; service_id: string | null;
@@ -80,6 +81,6 @@ export async function inquiryHistory(client: PoolClient, userId: number, locale:
       : row.answer_text ? (de ? "Antwort wird zugestellt" : "Javob yuborilmoqda")
       : row.reviewed_at ? (de ? "Gelesen" : "Körib çiqildi")
       : (de ? "Eingegangen" : "Qabul qilindi");
-    return [`#${row.id} · ${category} · ${status}`, row.service_id ? short(serviceInquiryLabel(row.service_id, locale), 100) : row.title ? short(row.title, 100) : "", short(row.body, 240), row.answer_text ? (de ? "Antwort: " : "Javob: ") + short(row.answer_text, 180) : ""].filter(Boolean).join("\n");
+    return [`#${row.id} · ${category} · ${status}`, row.service_id ? short(serviceInquiryLabel(row.service_id, locale, lookup), 100) : row.title ? short(row.title, 100) : "", short(row.body, 240), row.answer_text ? (de ? "Antwort: " : "Javob: ") + short(row.answer_text, 180) : ""].filter(Boolean).join("\n");
   }).join("\n\n────────────\n\n") : (de ? "Du hast noch keine Anfragen gesendet." : "Hali murojaat yoki savol yubormagansiz.");
 }

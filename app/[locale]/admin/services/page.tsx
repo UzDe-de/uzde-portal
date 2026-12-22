@@ -6,6 +6,7 @@ import {
 } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
+import ProfessionalServicesAdmin from "@/components/admin/services/ProfessionalServicesAdmin";
 import { requireAdmin } from "@/lib/auth/admin";
 import {
   getAdminServices,
@@ -34,17 +35,17 @@ const copy = {
     eyebrow:
       "UZDE · ADMIN · XIZMATLAR",
     title:
-      "Xizmatlarni boshqarish",
+      "Avvalgi xizmatlar katalogi",
     description:
       "PostgreSQL’dagi xizmat yozuvlarini yarating, tahrirlang va ularning e’lon holati hamda featured statusini boshqaring.",
     lifecycleNote:
       "Bir vaqtning o‘zida faqat bitta e’lon qilingan xizmat featured bo‘lishi mumkin. Draft yoki archived holatiga o‘tkazilganda featured avtomatik o‘chadi.",
     publicStatic:
-      "Public Xizmatlar bo‘limi hozircha static data’dan foydalanadi. Admin status va featured o‘zgarishlari hali public sahifaga ta’sir qilmaydi.",
+      "Bu avvalgi katalog. Bu yerdagi o‘zgarishlar professional xizmatlar katalogiga ta’sir qilmaydi.",
     back:
       "Admin panelga qaytish",
     publicPage:
-      "Public xizmatlar",
+      "Professional xizmatlar",
     create:
       "Yangi xizmat yaratish",
     edit:
@@ -109,17 +110,17 @@ const copy = {
     eyebrow:
       "UZDE · ADMIN · DIENSTLEISTUNGEN",
     title:
-      "Dienstleistungen verwalten",
+      "Früherer Dienstleistungskatalog",
     description:
       "Erstellen und bearbeiten Sie Dienstleistungseinträge in PostgreSQL und verwalten Sie Veröffentlichungsstatus sowie Featured.",
     lifecycleNote:
       "Es kann immer nur eine veröffentlichte Dienstleistung Featured sein. Beim Zurücksetzen auf Entwurf oder beim Archivieren wird Featured automatisch entfernt.",
     publicStatic:
-      "Der öffentliche Bereich Dienstleistungen verwendet vorerst weiterhin statische Daten. Admin-Status und Featured wirken sich noch nicht auf die öffentliche Seite aus.",
+      "Dies ist der frühere Katalog. Änderungen hier wirken sich nicht auf den professionellen Dienstleistungskatalog aus.",
     back:
       "Zur Admin-Übersicht",
     publicPage:
-      "Öffentliche Dienstleistungen",
+      "Professionelle Dienstleistungen",
     create:
       "Neue Dienstleistung erstellen",
     edit:
@@ -320,7 +321,9 @@ function FeaturedButton({
   );
 }
 
-export default async function AdminServicesPage() {
+export default async function AdminServicesPage({ searchParams }: {
+  searchParams: Promise<{ view?: string | string[]; edit?: string | string[]; create?: string | string[]; status?: string | string[]; category?: string | string[] }>;
+}) {
   const locale =
     await getLocale();
 
@@ -332,6 +335,11 @@ export default async function AdminServicesPage() {
   await requireAdmin(
     appLocale,
   );
+
+  const filters = await searchParams;
+  if (filters.view !== "legacy") {
+    return <ProfessionalServicesAdmin locale={appLocale} filters={filters} />;
+  }
 
   const currentCopy =
     appLocale === "de"
@@ -416,7 +424,7 @@ export default async function AdminServicesPage() {
               </Link>
 
               <Link
-                href="/services"
+                href="/admin/services"
                 className="inline-flex min-h-10 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-4 text-sm font-bold text-violet-700 transition hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/15 dark:focus-visible:ring-offset-slate-900"
               >
                 {

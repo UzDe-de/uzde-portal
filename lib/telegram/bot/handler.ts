@@ -8,6 +8,7 @@ import {switchTarget, parseSwitchCommand, switchCallback, validSwitch} from "./f
 import {handleAdminInbox} from "./admin-inbox";
 import {beginComposition, inquiryPrompt, inquiryHistory, saveInquiry, type Composition} from "./inquiries";
 import {parseServiceStart, serviceIdFromCommand} from "../../services/service-inquiry";
+import {loadServiceLookup} from "../../services/professional-service-repository";
 const escapeHtml = (value:string) => value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function normalizePhone(value:string, contact:boolean):string|null {
  if(!/^\+?[0-9 ()-]+$/.test(value))return null;
@@ -19,16 +20,17 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
  const id=m.from.id, text=(m.text??"").trim();
  const [command, payload]=text.split(/\s+/);
  const baseCmd=menuCommand(text)??command.split("@")[0].toLowerCase();
- const serviceStart=baseCmd==="/start"?parseServiceStart(payload):null;
- let cmd=serviceStart?`/svc_${serviceStart.id}`:baseCmd==="/start" && /^(?:register|question)_\d{1,18}$/.test(payload??"")
-  ? `/${payload}`
-  : baseCmd;
  const firstName=typeof m.from.first_name==="string" ? m.from.first_name.trim().slice(0,128) : "";
  const c=await getDb().connect(); let reply=""; let html=false; let keyboard:object|null={remove_keyboard:true}; let replyKind="reply";
  try {
  await c.query("BEGIN"); await c.query("SELECT pg_advisory_xact_lock($1::bigint)",[id]);
  const seen=await c.query("INSERT INTO telegram_processed_updates(id) VALUES($1) ON CONFLICT DO NOTHING RETURNING id",[updateId]);
  if(!seen.rowCount){await c.query("COMMIT");return;}
+ const lookup=await loadServiceLookup(c);
+ const serviceStart=baseCmd==="/start"?parseServiceStart(payload,lookup):null;
+ let cmd=serviceStart?`/svc_${serviceStart.id}`:baseCmd==="/start" && /^(?:register|question)_\d{1,18}$/.test(payload??"")
+  ? `/${payload}`
+  : baseCmd;
  const u=await c.query("INSERT INTO telegram_bot_users(telegram_user_id,chat_id,locale,first_name) VALUES($1,$1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET last_seen_at=NOW(),first_name=COALESCE(NULLIF(EXCLUDED.first_name,''),telegram_bot_users.first_name) RETURNING locale,first_name,broadcast_opt_in",[id,serviceStart?.locale??"uz",firstName]);
  const locale:BotLocale=u.rows[0].locale==="de"?"de":"uz";
  const de=locale==="de"; const t=(uz:string,german:string)=>de?german:uz;
@@ -48,7 +50,7 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
  const resumeButton={text:t("Davom ettiriş","Fortsetzen"),callback_data:"/resume"};
  const consentPrompt=t('<b>Röyxatdan ötişni tasdiqlaş</b>\n\nMa’lumotlaringiz faqat uçraşuvni taşkil etiş va siz bilan boǵlaniş uçun işlatiladi.\n\n<a href="https://uzde.de/uz/privacy">Maxfiylik qoidalari</a>','<b>Anmeldung bestätigen</b>\n\nDeine Daten werden ausschließlich zur Organisation des Treffens und zur Kontaktaufnahme verwendet.\n\n<a href="https://uzde.de/de/privacy">Datenschutzerklärung</a>');
  const resumeFlow=()=>{
-  if(composition){html=true;reply=inquiryPrompt(composition.kind,locale,composition.service_id);keyboard={inline_keyboard:[[cancelButton]]};}
+  if(composition){html=true;reply=inquiryPrompt(composition.kind,locale,lookup,composition.service_id);keyboard={inline_keyboard:[[cancelButton]]};}
   else if(draft?.step===0)reply=t("Ism va familiyangizni kiriting.","Vor- und Nachname eingeben.");
   else if(draft?.step===1){reply=phonePrompt;keyboard=phoneKeyboard;}
   else if(draft?.step===2)reply=t("Davlat va şaharingizni kiriting.\n\nMasalan: Germaniya, Hamburg.","Gib dein Land und deine Stadt ein.\n\nBeispiel: Deutschland, Hamburg.");
@@ -59,10 +61,10 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
   await c.query("DELETE FROM uzde_talks_drafts WHERE telegram_user_id=$1",[id]);
   await c.query("DELETE FROM telegram_bot_compositions WHERE telegram_user_id=$1",[id]);
  };
- const adminReply=await handleAdminInbox(c,id,locale,cmd,text,Boolean(m.contact),active);
+ const adminReply=await handleAdminInbox(c,id,locale,cmd,text,Boolean(m.contact),active,lookup);
  const choice=parseSwitchCommand(cmd);
  let switched=false, restoreMenu=false;
- if(!adminReply && choice && active && validSwitch(id,version,choice)){
+ if(!adminReply && choice && active && validSwitch(id,version,choice) && (!choice.target.startsWith("/svc_") || serviceIdFromCommand(choice.target,lookup))){
   restoreMenu=draft?.step===1;
   await discardFlow();
   draft=undefined; composition=undefined; active=false;
@@ -81,7 +83,7 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
   await discardFlow();
   reply=t("Bekor qilindi. Kerakli bölimni tanlang.","Abgebrochen. Wähle einen Bereich.");
  } else if(active && isCommand && cmd!=="/unsubscribe" && !(cmd==="/confirm" && draft?.step===3 && !composition)){
-  const target=switchTarget(cmd,payload);
+  const target=switchTarget(cmd,payload,lookup);
   reply=t("Jarayon hali yakunlanmagan. Nima qilmoqçisiz?","Du hast einen laufenden Vorgang. Was möchtest du tun?");
   keyboard={inline_keyboard:[[resumeButton],[target?{text:t("Bekor qiliş va tanlangan bölimga ötiş","Abbrechen und zum gewählten Bereich wechseln"),callback_data:switchCallback(id,version,target)}:cancelButton]]};
  } else if(cmd==="/uz"||cmd==="/de"){await c.query("UPDATE telegram_bot_users SET locale=$2 WHERE telegram_user_id=$1",[id,cmd.slice(1)]);reply=cmd==="/uz"?"Özbek tili tanlandi.":"Deutsch ausgewählt.";keyboard=mainKeyboard(cmd==="/de"?"de":"uz");}
@@ -107,16 +109,16 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
  reply=events.length?t("Röyxatdan ötişlarim · Sönggi 10 ta","Meine Anmeldungen · Letzte 10")+"\n\n"+events.map((e,i)=>`${i+1}. ${String(e.title).slice(0,220)}\n${new Date(e.starts_at).toLocaleString("de-DE",{timeZone:"Europe/Berlin",dateStyle:"medium",timeStyle:"short"})} DE\n${e.joinable?t("✓ Röyxatdan ötgansiz","✓ Angemeldet"):t("Uçraşuv faol emas","Treffen nicht aktiv")}`).join("\n\n"):t("Hali uçraşuvga röyxatdan ötmagansiz.","Du bist noch für kein Treffen angemeldet.");
  keyboard={inline_keyboard:[...events.flatMap((e,i)=>e.joinable?[[{text:`${i+1}. ${t("Uçraşuv ma’lumotlari","Teilnahmeinformationen")}`,callback_data:`/register_${e.id}`}]]:[]),[{text:"UzDe. Talks",callback_data:"/talks"}],[homeButton]]};
  } else if(cmd==="/inquiries"){
- reply=await inquiryHistory(c,id,locale);
+ reply=await inquiryHistory(c,id,locale,lookup);
  } else if(cmd.startsWith("/svc_") || (cmd==="/start" && payload?.startsWith("svc_"))){
- const serviceId=serviceIdFromCommand(cmd);
+ const serviceId=serviceIdFromCommand(cmd,lookup);
  if(!serviceId){
   reply=t("Xizmat topilmadi. Saytdagi xizmatlar röyxatidan qayta tanlang.","Dienstleistung nicht gefunden. Bitte wähle sie erneut auf der Website.");
   keyboard={inline_keyboard:[[{text:t("Xizmatlar","Dienstleistungen"),url:`${website}/services`}],[homeButton]]};
  } else {
-  await beginComposition(c,id,"contact",null,serviceId);
+  await beginComposition(c,id,"contact",null,lookup,serviceId);
   html=true;
-  reply=inquiryPrompt("contact",locale,serviceId);
+  reply=inquiryPrompt("contact",locale,lookup,serviceId);
   keyboard={inline_keyboard:[[cancelButton]]};
  }
  } else if(cmd==="/contact" || /^\/question_\d{1,18}$/.test(cmd)){
@@ -125,13 +127,13 @@ export async function handleBotMessage(m:BotMessage, updateId:number) {
  const event=talkId?(await c.query("SELECT title FROM uzde_talks WHERE id=$1 AND enabled AND starts_at>NOW()",[talkId])).rows[0]:null;
  if(talkId&&!event)reply=t("Savol yuboriş yopilgan.","Die Fragerunde ist geschlossen.");
  else {
-  await beginComposition(c,id,kind,talkId);
+  await beginComposition(c,id,kind,talkId,lookup);
   html=true;
-  reply=(event?`UzDe. Talks · ${escapeHtml(String(event.title).slice(0,350))}\n\n`:"")+inquiryPrompt(kind,locale);
+  reply=(event?`UzDe. Talks · ${escapeHtml(String(event.title).slice(0,350))}\n\n`:"")+inquiryPrompt(kind,locale,lookup);
   keyboard={inline_keyboard:[[cancelButton]]};
  }
  } else if(composition && !isCommand){
- const result=await saveInquiry(c,id,composition,m.contact?"":text);
+ const result=await saveInquiry(c,id,composition,m.contact?"":text,lookup);
  if(result==="saved"){
   const contact=composition.kind==="contact";
   reply=contact?t("Murojaatingiz qabul qilindi. Telegram orqali javob beramiz.","Deine Anfrage ist eingegangen. Wir antworten über Telegram."):t("Savolingiz qabul qilindi. Rahmat!","Deine Frage ist eingegangen. Vielen Dank!");

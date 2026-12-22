@@ -404,7 +404,7 @@ export async function updateServiceAction(
   );
 
   return redirect({
-    href: "/admin/services",
+    href: "/admin/services?view=legacy",
     locale:
       appLocale,
   });

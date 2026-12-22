@@ -6,6 +6,7 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { Link } from "@/i18n/navigation";
 import { serviceInquiryLabel } from "@/lib/services/service-inquiry";
+import { loadServiceLookup } from "@/lib/services/professional-service-repository";
 
 type InboxRow = {
   id: string;
@@ -67,6 +68,7 @@ export default async function BotInbox({ searchParams }: { searchParams: Promise
   }
 
   const db = getDb();
+  const lookup = await loadServiceLookup(db);
   const where = `($1='all'
     OR ($1='service' AND i.kind='contact' AND i.service_id IS NOT NULL)
     OR ($1='contact' AND i.kind='contact' AND i.service_id IS NULL)
@@ -105,7 +107,7 @@ export default async function BotInbox({ searchParams }: { searchParams: Promise
           <span className="font-semibold">#{row.id} · {row.service_id?t("Xizmat böyiça murojaat","Dienstleistungsanfrage"):row.kind==="contact"?t("Murojaat","Kontaktanfrage"):"UzDe. Talks"}</span>
           <span className={row.failed_at?"text-red-600 dark:text-red-400":"text-emerald-700 dark:text-emerald-400"}>{state}</span>
         </div>
-        {row.service_id ? <h2 className="break-words font-semibold">{serviceInquiryLabel(row.service_id,locale)}</h2> : row.talk_title && <h2 className="break-words font-semibold">{row.talk_title}</h2>}
+        {row.service_id ? <h2 className="break-words font-semibold">{serviceInquiryLabel(row.service_id,locale,lookup)}</h2> : row.talk_title && <h2 className="break-words font-semibold">{row.talk_title}</h2>}
         <p className="break-words text-sm opacity-75">{row.first_name || t("Telegram foydalanuvçisi","Telegram-Nutzer")} · ID {row.telegram_user_id} · {row.locale.toUpperCase()} · {new Date(row.created_at).toLocaleString("de-DE",{timeZone:"Europe/Berlin",dateStyle:"medium",timeStyle:"short"})}</p>
         <p className="whitespace-pre-wrap break-words">{row.body}</p>
         {!row.reviewed_at && <BotActionForm action={review} de={de}><input type="hidden" name="id" value={row.id}/><button className={button}>{t("Körib çiqildi deb belgilash","Als gelesen markieren")}</button></BotActionForm>}

@@ -63,6 +63,7 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
               </h4>
               <div id={panelId} hidden={!expanded} className="border-t border-zinc-300 px-4 pb-3 dark:border-zinc-700">
                 <p className="py-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{group.summary}</p>
+                {group.items.length === 0 && <p className="py-4 text-sm text-zinc-500 dark:text-zinc-400">{uz ? "Hozirça faol xizmatlar yöq." : "Derzeit keine veröffentlichten Dienstleistungen."}</p>}
                 <ol className="divide-y divide-zinc-300 dark:divide-zinc-700">
                   {group.items.map((item, itemIndex) => (
                     <li key={item.id}>
@@ -120,6 +121,7 @@ export default function ServicesCatalog({ groups, locale, contactEmail }: Props)
                 </div>
                 <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{group.items.length} / {String(group.items.length).padStart(2, "0")}</span>
               </div>
+              {group.items.length === 0 && <p className="py-5 text-sm text-zinc-500 dark:text-zinc-400">{uz ? "Hozirça faol xizmatlar yöq." : "Derzeit keine veröffentlichten Dienstleistungen."}</p>}
               <ol className="divide-y divide-zinc-300 dark:divide-zinc-700">
                 {group.items.map((item, itemIndex) => (
                   <li key={item.id}>

@@ -35,6 +35,15 @@ try {
   const { switchTarget, switchCallback, parseSwitchCommand, validSwitch } = await import("../lib/telegram/bot/flow-navigation.ts");
   const { parseBotMessage } = await import("../lib/telegram/bot/types.ts");
   const { inquiryPrompt, beginComposition, saveInquiry, inquiryHistory } = await import("../lib/telegram/bot/inquiries.ts");
+  const { lookupServices, readProfessionalInput, isServiceId } = await import("../lib/services/professional-service-model.ts");
+  const { listProfessionalServices, getPublishedServiceCatalog, loadServiceLookup, createProfessionalService, updateProfessionalService } = await import("../lib/services/professional-service-repository.ts");
+  const seedRows = getServiceCatalog("uz").flatMap(group => group.items.map((item, index) => {
+    const de = getServiceCatalog("de").find(g=>g.id===group.id).items.find(i=>i.id===item.id);
+    return { id:item.id,category:group.id,status:"published",position:(index+1)*10,revision:1,
+      title_uz:item.title,title_de:de.title,description_uz:item.description,description_de:de.description,
+      includes_uz:item.includes,includes_de:de.includes,note_uz:item.note??"",note_de:de.note??"" };
+  }));
+  const lookup = lookupServices(seedRows);
   const items = getServiceCatalog("uz").flatMap(g => g.items);
   assert.equal(items.length, 27);
   let count = 0;
@@ -44,12 +53,12 @@ try {
       const payload = `svc_${locale}_${id}`;
       const command = `/svc_${id}`;
       assert.ok(Buffer.byteLength(payload) <= 64);
-      assert.deepEqual(parseServiceStart(payload), { id, locale });
-      assert.equal(serviceIdFromCommand(command), id);
+      assert.deepEqual(parseServiceStart(payload,lookup), { id, locale });
+      assert.equal(serviceIdFromCommand(command,lookup), id);
       assert.ok(getServiceCatalogEntry(id, locale));
-      assert.ok(serviceInquiryLabel(id, locale).includes(getServiceCatalogEntry(id, locale).title));
-      assert.ok(inquiryPrompt("contact", locale, id).includes(getServiceCatalogEntry(id, locale).title));
-      assert.equal(switchTarget(command), command);
+      assert.ok(serviceInquiryLabel(id, locale,lookup).includes(getServiceCatalogEntry(id, locale).title));
+      assert.ok(inquiryPrompt("contact", locale,lookup,id).includes(getServiceCatalogEntry(id, locale).title));
+      assert.equal(switchTarget(command,undefined,lookup), command);
       const callback = switchCallback(4010, '["a","b"]', command);
       assert.ok(Buffer.byteLength(callback) <= 64);
       const choice = parseSwitchCommand(callback);
@@ -64,18 +73,18 @@ try {
     }
   }
   for (const payload of [undefined, "", "svc_de_unknown", "svc_en_web-development", "svc_uz_../web-development", "svc_de_" + "a".repeat(80), "svc_uz_web-development<", "svc_uz_web-development?x=1"]) {
-    assert.equal(parseServiceStart(payload), null);
+    assert.equal(parseServiceStart(payload,lookup), null);
   }
-  assert.equal(switchTarget("/start", "svc_de_unknown"), null);
-  assert.equal(switchTarget("/svc_unknown"), null);
-  assert.equal(parseSwitchCommand("/switch_" + "a".repeat(24) + "_svc_unknown"), null);
-  assert.equal(switchTarget("/contact"), "/contact");
-  assert.equal(switchTarget("/question_9"), "/question_9");
-  assert.equal(switchTarget("/admin_inbox"), null);
-  assert.ok(inquiryPrompt("contact", "de").includes("Leitfaden"));
-  assert.ok(inquiryPrompt("talk_question", "de").includes("Treffen"));
-  assert.ok(inquiryPrompt("contact", "de", "file-server-nas").includes("Passwörter"));
-  assert.equal(serviceInquiryLabel("removed-service", "de"), "removed-service");
+  assert.equal(switchTarget("/start", "svc_de_unknown",lookup), null);
+  assert.equal(switchTarget("/svc_unknown",undefined,lookup), null);
+  assert.equal(parseSwitchCommand("/switch_" + "a".repeat(24) + "_svc_unknown").target, "/svc_unknown"); // syntax only; DB admission and signature are checked by handler
+  assert.equal(switchTarget("/contact",undefined,lookup), "/contact");
+  assert.equal(switchTarget("/question_9",undefined,lookup), "/question_9");
+  assert.equal(switchTarget("/admin_inbox",undefined,lookup), null);
+  assert.ok(inquiryPrompt("contact", "de",lookup).includes("Leitfaden"));
+  assert.ok(inquiryPrompt("talk_question", "de",lookup).includes("Treffen"));
+  assert.ok(inquiryPrompt("contact", "de",lookup,"file-server-nas").includes("Passwörter"));
+  assert.equal(serviceInquiryLabel("removed-service", "de",lookup), "removed-service");
   console.log(`Validated ${count} service start links and signed flow switches (both languages).`);
 
   // Exercise the real persistence and notification functions against an in-memory query stub.
@@ -112,29 +121,29 @@ try {
       throw new Error("Unexpected query: " + sql);
     },
   };
-  await assert.rejects(() => beginComposition(client, 4010, "contact", null, "unknown"));
-  await assert.rejects(() => beginComposition(client, 4010, "talk_question", "9", "file-server-nas"));
-  await beginComposition(client, 4010, "contact", null, "file-server-nas");
+  await assert.rejects(() => beginComposition(client, 4010, "contact", null,lookup, "unknown"));
+  await assert.rejects(() => beginComposition(client, 4010, "talk_question", "9",lookup, "file-server-nas"));
+  await beginComposition(client, 4010, "contact", null,lookup, "file-server-nas");
   assert.equal(composition.service_id, "file-server-nas");
-  assert.equal(await saveInquiry(client, 4010, composition, ""), "invalid");
+  assert.equal(await saveInquiry(client, 4010, composition, "",lookup), "invalid");
   rate = 10;
-  assert.equal(await saveInquiry(client, 4010, composition, "Please help"), "limited");
+  assert.equal(await saveInquiry(client, 4010, composition, "Please help",lookup), "limited");
   assert.equal(stored, undefined);
   rate = 0;
-  assert.equal(await saveInquiry(client, 4010, composition, "Dateien zentral verwalten"), "saved");
+  assert.equal(await saveInquiry(client, 4010, composition, "Dateien zentral verwalten",lookup), "saved");
   assert.equal(composition, undefined);
   assert.equal(stored.service_id, "file-server-nas");
   assert.ok(notify[1].includes("Dateiserver und NAS-Systeme"));
   assert.ok(notify[1].includes("Dateien zentral verwalten"));
   assert.equal(notify[0], "4001");
-  assert.ok((await inquiryHistory(client, 4010, "de")).includes("Dateiserver und NAS-Systeme"));
+  assert.ok((await inquiryHistory(client, 4010, "de",lookup)).includes("Dateiserver und NAS-Systeme"));
   assert.equal(calls.at(-1).params[0], 4010);
-  await beginComposition(client, 4010, "contact", null);
+  await beginComposition(client, 4010, "contact", null,lookup);
   assert.equal(composition.service_id, null);
-  assert.equal(await saveInquiry(client, 4010, composition, "General inquiry"), "saved");
+  assert.equal(await saveInquiry(client, 4010, composition, "General inquiry",lookup), "saved");
   assert.equal(stored.service_id, null);
-  await beginComposition(client, 4010, "talk_question", "9");
-  assert.equal(await saveInquiry(client, 4010, composition, "Question"), "saved");
+  await beginComposition(client, 4010, "talk_question", "9",lookup);
+  assert.equal(await saveInquiry(client, 4010, composition, "Question",lookup), "saved");
   assert.equal(stored.kind, "talk_question");
   assert.equal(stored.service_id, null);
   console.log("Persistence stub: service ID, admin notification, user history, invalid input, rate limit, general contact and Talks passed.");
@@ -149,6 +158,7 @@ try {
   let active;
   let version = 0;
   let draft;
+  let lookupRows = [...seedRows];
   const handlerClient = {
     release() {},
     async query(sql, params = []) {
@@ -158,6 +168,7 @@ try {
         seen.add(params[0]);
         return { rowCount: first ? 1 : 0 };
       }
+      if (sql.startsWith("SELECT id,category,status,title_uz,title_de FROM uzde_professional_services")) return { rows: lookupRows };
       if (sql.startsWith("INSERT INTO telegram_bot_users")) {
         user ??= { locale: params[1], first_name: params[2], broadcast_opt_in: false };
         return { rows: [user] };
@@ -231,6 +242,73 @@ try {
   assert.equal(active.service_id, "file-server-nas");
   await send("/cancel");
   assert.equal(saved.length, 1);
+  // New admin-created ID is accepted only after publication.
+  const newId = "svc-0123456789abcdef0123";
+  const newRow = {...seedRows[0],id:newId,status:"draft",title_de:"Neue IT-Dienstleistung"};
+  lookupRows.push(newRow);
+  assert.ok(isServiceId(newId));
+  assert.ok(Buffer.byteLength(switchCallback(4010,'["a","b"]',"/svc_"+newId))<=64);
+  msg=await send("/start svc_de_"+newId);
+  assert.equal(active,undefined);
+  assert.ok(msg.body.includes("nicht gefunden"));
+  newRow.status="published";
+  await send("/contact");
+  msg=await send("/start svc_de_"+newId);
+  const pendingSwitch=msg.keyboard.inline_keyboard[1][0].callback_data;
+  newRow.status="archived";
+  await send(pendingSwitch);
+  assert.equal(active.service_id,null);
+  await send("/cancel");
+  newRow.status="published";
+  msg=await send("/start svc_de_"+newId);
+  assert.ok(msg.body.includes(newRow.title_de));
+  assert.equal(active.service_id,newId);
+  newRow.title_de="Aktualisierter Titel";
+  newRow.status="archived";
+  msg=await send("/resume");
+  assert.ok(msg.body.includes(newRow.title_de));
+  await send("Bereits begonnene Anfrage");
+  assert.equal(saved.at(-1).service_id,newId);
+  assert.equal(active,undefined);
+  msg=await send("/start svc_de_"+newId);
+  assert.ok(msg.body.includes("nicht gefunden"));
+
+  // Admin input, repository publication filter, immutable ID and revision checks.
+  const initial = seedRows[0];
+  const form = new FormData();
+  for (const key of ["category","position","status","title_uz","title_de","description_uz","description_de","includes_uz","includes_de","note_uz","note_de"]) {
+    form.set(key,Array.isArray(initial[key])?initial[key].join("\n"):String(initial[key]));
+  }
+  assert.equal(readProfessionalInput(form,false).status,"draft");
+  assert.equal(readProfessionalInput(form,true).status,"published");
+  form.set("title_de","");
+  assert.equal(readProfessionalInput(form,true),null);
+  form.set("title_de",initial.title_de);
+  form.set("position","1.5");
+  assert.equal(readProfessionalInput(form,true),null);
+  form.set("position","10");
+  const input = readProfessionalInput(form,true);
+  const repoCalls=[];
+  let updateCount=1;
+  const repoDb={async query(sql,params=[]) {
+    repoCalls.push({sql,params});
+    if(sql.startsWith("SELECT")) return {rows:sql.includes("WHERE status='published'")?lookupRows.filter(row=>row.status==="published"):lookupRows};
+    if(sql.startsWith("INSERT")) return {rowCount:1};
+    if(sql.startsWith("UPDATE")) return {rowCount:updateCount};
+    throw Error("Unexpected repository query: "+sql);
+  }};
+  assert.equal((await listProfessionalServices(repoDb)).length,28);
+  assert.equal((await getPublishedServiceCatalog(repoDb,"de")).flatMap(g=>g.items).length,27);
+  assert.equal((await loadServiceLookup(repoDb)).get(newId).status,"archived");
+  const created=await createProfessionalService(repoDb,input);
+  assert.ok(isServiceId(created));
+  assert.equal(repoCalls.at(-1).params[3],"draft");
+  assert.equal(await updateProfessionalService(repoDb,created,1,input),true);
+  assert.ok(repoCalls.at(-1).sql.includes("WHERE id=$12 AND revision=$13"));
+  assert.deepEqual(repoCalls.at(-1).params.slice(-2),[created,1]);
+  updateCount=0;
+  assert.equal(await updateProfessionalService(repoDb,created,1,input),false);
+  console.log("Professional services: publication gating, new ID, archived draft protection, bilingual validation, repository and revision checks passed.");
   console.log("Handler stub: German start, existing language, explicit switch, tampered callback, resume, submit, duplicate update, unknown service, cancel, and Talks draft protection passed.");
 } finally {
   if(previousSecret === undefined) delete process.env.TELEGRAM_WEBHOOK_SECRET; else process.env.TELEGRAM_WEBHOOK_SECRET = previousSecret;

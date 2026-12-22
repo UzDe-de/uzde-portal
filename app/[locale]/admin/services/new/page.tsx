@@ -72,7 +72,7 @@ export default async function AdminServicesNewPage() {
       <div className="mx-auto max-w-5xl">
         <header className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
           <Link
-            href="/admin/services"
+            href="/admin/services?view=legacy"
             className="inline-flex text-sm font-bold text-violet-700 transition hover:text-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 dark:text-violet-400 dark:hover:text-violet-300 dark:focus-visible:ring-offset-slate-900"
           >
             ← {currentCopy.back}

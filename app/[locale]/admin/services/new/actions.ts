@@ -379,7 +379,7 @@ export async function createServiceAction(
   }
 
   return redirect({
-    href: "/admin/services",
+    href: "/admin/services?view=legacy",
     locale:
       appLocale,
   });
