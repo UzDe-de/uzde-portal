@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import styles from "./NewsArticleMobile.module.css";
 
 import NewsShareActions from "../../../components/news/NewsShareActions";
+import NewsArticleScrollTop from "../../../components/news/NewsArticleScrollTop";
 import Header from "../../../components/Header";
 import ContentViewTracker from "../../../components/content-views/ContentViewTracker";
 import ViewCount from "../../../components/content-views/ViewCount";
@@ -242,6 +243,8 @@ export default async function NewsDetailPage({
       />
 
       <Header />
+
+      <NewsArticleScrollTop key={`${locale}:${article.slug}`} />
 
       <ContentViewTracker
         contentType="news"
