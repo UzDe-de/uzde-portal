@@ -112,7 +112,9 @@ function toPublicNewsSummary(
         row.content_type,
         locale,
       ),
-    readingTime: calculateReadingTime(locale === "de" ? row.content_de : row.content_uz, locale),
+    readingTime:
+      (locale === "de" ? row.reading_time_de : row.reading_time_uz)?.trim() ||
+      calculateReadingTime(locale === "de" ? row.content_de : row.content_uz, locale),
     verifiedAt:
       toDateOnlyString(
         row.verified_at,
