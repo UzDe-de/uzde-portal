@@ -1,17 +1,17 @@
 export const companionHelp = ["orientation", "checkin", "transfer", "onboard", "translation", "pickup", "other"] as const;
 export type CompanionHelp = typeof companionHelp[number];
 export const companionHelpLabels: Record<CompanionHelp, {uz:string;de:string}> = {
- orientation:{uz:"Aeroportda yo‘l ko‘rsatish",de:"Orientierung am Flughafen"},
- checkin:{uz:"Ro‘yxatdan o‘tishda yordam",de:"Hilfe beim Check-in"},
- transfer:{uz:"Tranzitda boshqa reysga o‘tish",de:"Hilfe beim Umsteigen"},
+ orientation:{uz:"Aeroportda yöl körsatiş",de:"Orientierung am Flughafen"},
+ checkin:{uz:"Röyxatdan ötişda yordam",de:"Hilfe beim Check-in"},
+ transfer:{uz:"Tranzitda boşqa reysga ötiş",de:"Hilfe beim Umsteigen"},
  onboard:{uz:"Samolyotda hamrohlik",de:"Begleitung im Flugzeug"},
- translation:{uz:"Til yoki tarjima bo‘yicha yordam",de:"Sprach- oder Übersetzungshilfe"},
- pickup:{uz:"Aeroportda kutib olish yoki kuzatish",de:"Abholen oder Begleiten am Flughafen"},
- other:{uz:"Boshqa yordam",de:"Sonstige Hilfe"},
+ translation:{uz:"Til yoki tarjima böyiça yordam",de:"Sprach- oder Übersetzungshilfe"},
+ pickup:{uz:"Aeroportda kutib oliş yoki kuzatiş",de:"Abholen oder Begleiten am Flughafen"},
+ other:{uz:"Boşqa yordam",de:"Sonstige Hilfe"},
 };
 export const companionRelationships = ["self", "parents", "relative", "acquaintance", "other"] as const;
 export const companionRelationshipLabels: Record<typeof companionRelationships[number],{uz:string;de:string}> = {
- self:{uz:"O‘zimga",de:"Für mich"}, parents:{uz:"Ota-onamga",de:"Für meine Eltern"}, relative:{uz:"Qarindoshimga",de:"Für Verwandte"}, acquaintance:{uz:"Tanishimga",de:"Für Bekannte"}, other:{uz:"Boshqa",de:"Sonstige"},
+ self:{uz:"Özimga",de:"Für mich"}, parents:{uz:"Ota-onamga",de:"Für meine Eltern"}, relative:{uz:"Qarindoşimga",de:"Für Verwandte"}, acquaintance:{uz:"Tanişimga",de:"Für Bekannte"}, other:{uz:"Boşqa",de:"Sonstige"},
 };
 export type CompanionDetails = { relationship: typeof companionRelationships[number] | null; originAirport: string | null; destinationAirport: string | null; flightType: "direct" | "transit"; transitAirports: string[]; departureTimeKnown: boolean; arrivalAt: string | null; airline: string | null; helpTypes: CompanionHelp[]; };
 export function parseCompanionDetails(value: unknown): CompanionDetails | null {

@@ -1738,11 +1738,11 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
                 <div className="grid w-full min-w-0 grid-cols-4 gap-1 rounded-[10px] bg-[#202020] p-[6px]" role="group" aria-label={locale === "de" ? "UzDe Plattformen" : "UzDe platformalari"}>
                   {([
                     { href: "/safar", short: locale === "de" ? "Reisen" : "Safar", full: locale === "de" ? "UzDe Reisen" : "UzDe Safar" },
-                    { href: "/savol", short: locale === "de" ? "Fragen" : "Savol", full: locale === "de" ? "UzDe Fragen" : "UzDe Savol" },
+                    { href: "/community", short: "Community", full: "UzDe. Community" },
                     { href: "/market", short: "Market", full: t("navigation.market") },
                     { href: "/places", short: locale === "de" ? "Business" : "Biznes", full: t("navigation.places") },
                   ] as const).map(({ href, short, full }) => (
-                    <Link key={href} href={href} onClick={closeMobileMenu} aria-label={full} title={full} className="flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-[6px] border border-[#454545] bg-[#303030] px-0.5 text-center text-xs font-medium leading-[1.4] !text-white transition-colors hover:bg-[#414141] active:bg-[#505050] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" style={{ color: "#FFFFFF" }}>
+                    <Link key={href} href={href} onClick={closeMobileMenu} aria-label={full} title={full} className={`flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-[6px] border border-[#454545] bg-[#303030] px-0.5 text-center font-medium leading-[1.4] !text-white transition-colors hover:bg-[#414141] active:bg-[#505050] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${href === "/community" ? "text-[10px] min-[400px]:text-xs" : "text-xs"}`} style={{ color: "#FFFFFF" }}>
                       {short}
                     </Link>
                   ))}

@@ -1,19 +1,19 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { Bell, BellRing, LoaderCircle } from "lucide-react";
+import workspace from "./SavolWorkspace.module.css";
 
 import {
   toggleFollowAction,
   toggleHelpfulAction,
-} from "@/app/savol/[slug]/actions";
+} from "@/app/community/[slug]/actions";
 
 type Props = Readonly<{
-  kind: "follow" | "helpful";
   locale: "uz" | "de";
   slug: string;
   targetId: string;
-  count: number;
-}>;
+} & ({ kind: "follow"; following: boolean } | { kind: "helpful"; count: number })>;
 
 function SubmitButton({
   label,
@@ -38,29 +38,37 @@ function SubmitButton({
   );
 }
 
-export default function SavolInteractions({
-  kind,
-  locale,
-  slug,
-  targetId,
-  count,
-}: Props) {
+function FollowSubmitButton({ locale, following }: Readonly<{ locale: "uz" | "de"; following: boolean }>) {
+  const { pending } = useFormStatus();
+  const de = locale === "de";
+  const label = following ? (de ? "Gefolgt" : "Kuzatilmoqda") : (de ? "Folgen" : "Kuzatiş");
+  const actionLabel = following ? (de ? "Nicht mehr folgen" : "Kuzatişni bekor qiliş") : label;
+  const Icon = pending ? LoaderCircle : following ? BellRing : Bell;
+
+  return (
+    <button type="submit" disabled={pending} aria-busy={pending} aria-pressed={following}
+      aria-label={following ? `${label} — ${actionLabel}` : label} title={actionLabel}
+      data-following={following} className={workspace.followButton}>
+      <Icon size={17} aria-hidden="true" className={pending ? "animate-spin motion-reduce:animate-none" : undefined} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export default function SavolInteractions(props: Props) {
+  const { kind, locale, slug, targetId } = props;
   const action = kind === "follow" ? toggleFollowAction : toggleHelpfulAction;
-  const label =
-    locale === "de"
-      ? kind === "follow"
-        ? "Folgen"
-        : "Hilfreich"
-      : kind === "follow"
-        ? "Kuzatish"
-        : "Foydali";
 
   return (
     <form action={action}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="targetId" value={targetId} />
-      <SubmitButton label={label} count={count} />
+      {props.kind === "follow" ? (
+        <FollowSubmitButton locale={locale} following={props.following} />
+      ) : (
+        <SubmitButton label={locale === "de" ? "Hilfreich" : "Foydali"} count={props.count} />
+      )}
     </form>
   );
 }

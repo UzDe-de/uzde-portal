@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Inter_Tight } from "next/font/google";
 import styles from "./MarketEditorial.module.css";
 import { localizeMarketListings } from "@/lib/market/market-translation";
@@ -22,7 +23,8 @@ export const dynamic = "force-dynamic";
 type Locale = "uz" | "de";
 const copy = {
   uz: {
-    title: "UzDe Market", description: "Germaniyadagi vatandoşlar bozori.",
+    title: "UzDe Market", description: "Germaniyadagi vatandoşlar bozori. Buyumlarni soting, sotib oling yoki bepul bering. Uy-joy, iş va xizmatlar böyiça e’lonlarni toping.",
+    listingsHeading: "E’lonlar",
     all: "Barcha turlar", typeLabel: "E’lon turi", sell: "Sotaman", buy: "Sotib olaman", giveaway: "Bepul beraman",
     filter: "Filtrlash", create: "E’lon joylash", mine: "Mening e’lonlarim", empty: "Hozircha mos e’lonlar yo‘q.",
     open: "E’lonni ko‘rish", price: "Narx kelishiladi", free: "Bepul",
@@ -30,7 +32,8 @@ const copy = {
     next: "Keyingi", page: "Sahifa", of: "/", results: "ta e’lon", reset: "Filtrlarni tozalash",
   },
   de: {
-    title: "UzDe Market", description: "Anzeigen der usbekischen Community in Deutschland.",
+    title: "UzDe Market", description: "Der Marktplatz der usbekischen Community in Deutschland. Kaufe, verkaufe oder verschenke Dinge und finde Anzeigen für Wohnungen, Jobs und Dienstleistungen.",
+    listingsHeading: "Anzeigen",
     all: "Alle Arten", typeLabel: "Anzeigenart", sell: "Verkaufen", buy: "Suche", giveaway: "Verschenken",
     filter: "Filtern", create: "Anzeige aufgeben", mine: "Meine Anzeigen", empty: "Noch keine passenden Anzeigen.",
     open: "Anzeige ansehen", price: "Preis auf Anfrage", free: "Kostenlos",
@@ -51,6 +54,25 @@ function Glyph({ name, className = "size-5" }: { name: "search" | "grid" | "list
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>{paths[name]}</svg>;
 }
 
+function MarketSearchField({ id, label, placeholder, query }: {
+  id: string;
+  label: string;
+  placeholder: string;
+  query: string;
+}) {
+  return (
+    <div className={styles.searchField}>
+      <label htmlFor={id} className={styles.searchLabel}>{label}</label>
+      <div className={styles.searchControl}>
+        <input id={id} name="q" type="search" maxLength={100} defaultValue={query}
+          placeholder={placeholder} className={styles.searchInput} />
+        <button type="submit" className={styles.searchSubmit} aria-label={label} title={label}>
+          <Glyph name="search" className="size-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = localeOf(await getLocale());
@@ -113,29 +135,37 @@ export default async function MarketPage({ searchParams }: {
       <Header />
       <main className={styles.page} data-market-theme>
         <section className={styles.hero}>
-          <div>
-            <p className={styles.eyebrow}>UzDe.</p>
+          <div className={styles.copy}>
             <h1 className={`${interTight.className} ${styles.heading}`}>MARKET</h1>
             <p className={styles.intro}>{t.description}</p>
           </div>
-          <div className={styles.actions}>
-          <Link href="/market/mine" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 dark:border-[var(--uzde-home-border,#292e36)] dark:text-slate-100 dark:hover:bg-[var(--uzde-home-card,#191d23)]">{t.mine}{ownCount !== null && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums dark:bg-[#252a31]">{ownCount}</span>}</Link>
-          <Link href="/market/new" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-5 text-sm font-semibold !text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">
-            <Glyph name="plus" className="mr-2 size-5" />{t.create}
-          </Link>
+          <div className={styles.visual} aria-hidden="true">
+            <Image
+              src="/images/market/market-hero-editorial.webp"
+              alt=""
+              fill
+              sizes="(max-width: 639px) calc(100vw - 54px), (max-width: 1280px) 44vw, 540px"
+              loading="eager"
+              className={styles.heroImage}
+            />
           </div>
         </section>
 
+        <div className={styles.listingActions}>
+          <h2 className={styles.listingsHeading}>{t.listingsHeading}</h2>
+          <div className={styles.actions}>
+            <Link href="/market/mine" className={styles.secondaryAction}>
+              {t.mine}{ownCount !== null && <span className={styles.ownCount}>{ownCount}</span>}
+            </Link>
+            <Link href="/market/new" className={styles.primaryAction}>
+              <Glyph name="plus" />{t.create}
+            </Link>
+          </div>
+        </div>
+
         {/* Mobile: search stays visible; secondary filters are collapsible. */}
-        <form className="mt-4 space-y-3 sm:hidden" method="get">
-          <label className="flex flex-col gap-2 text-sm">
-            {t.search}
-            <span className="relative block">
-              <Glyph name="search" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-500" />
-              <input name="q" type="search" maxLength={100} defaultValue={query} placeholder={t.searchPlaceholder}
-                className="min-h-12 w-full rounded-lg border border-slate-300 bg-white py-2 pl-12 pr-4 text-slate-950 placeholder:text-slate-500 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)] dark:text-white" />
-            </span>
-          </label>
+        <form className={`${styles.filterPanel} space-y-3 sm:hidden`} method="get">
+          <MarketSearchField id="market-search-mobile" label={t.search} placeholder={t.searchPlaceholder} query={query} />
           <details className="group rounded-lg border border-slate-200 dark:border-[var(--uzde-home-border,#292e36)]" open={Boolean(selectedCity || selectedCategory || selectedType)}>
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2"><Glyph name="filter" />{locale === "de" ? "Weitere Filter" : "Filtrlar"}</span>
@@ -155,15 +185,8 @@ export default async function MarketPage({ searchParams }: {
           </details>
         </form>
 
-        <DesktopMarketFilterForm className="mt-5 hidden grid-cols-1 items-end gap-4 text-sm sm:grid sm:grid-cols-2 xl:grid-cols-4">
-          <label className="flex min-w-0 flex-col gap-2 text-sm">
-            {t.search}
-            <span className="relative block">
-              <Glyph name="search" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-500" />
-              <input name="q" type="search" maxLength={100} defaultValue={query} placeholder={t.searchPlaceholder}
-                className="min-h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pl-12 pr-4 text-sm text-slate-950 placeholder:text-slate-500 dark:border-[var(--uzde-home-border,#292e36)] dark:bg-[var(--uzde-home-card,#191d23)] dark:text-white" />
-            </span>
-          </label>
+        <DesktopMarketFilterForm className={`${styles.filterPanel} hidden grid-cols-1 items-end gap-4 text-sm sm:grid sm:grid-cols-2 xl:grid-cols-4`}>
+          <MarketSearchField id="market-search-desktop" label={t.search} placeholder={t.searchPlaceholder} query={query} />
           <div className="min-w-0 [&_input[role=combobox]]:min-h-12 [&_input[role=combobox]]:rounded-lg [&_input[role=combobox]]:pl-11 [&_input[role=combobox]]:text-sm">
             <div className="relative">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-[42px] z-10 size-5 text-slate-500"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>

@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import {
   reportContentAction,
   type ReportContentState,
-} from "@/app/savol/[slug]/actions";
+} from "@/app/community/[slug]/actions";
 
 const initialState: ReportContentState = {
   status: "idle",

@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./SavolDetail.module.css";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Minus } from "lucide-react";
 
@@ -13,12 +14,12 @@ export default function ThreadBranch({ locale, count, children }: Props) {
   const [expanded, setExpanded] = useState(true);
   const label = locale === "de" ? "Kommentare" : "Izohlar";
   return (
-    <div className="mt-3 min-w-0">
+    <div className={styles.threadBranch}>
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
-        className="inline-flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
+        className={styles.threadToggle}
       >
         {expanded ? <Minus size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
         {label} ({count})

@@ -8,11 +8,11 @@ import { getOpenSavolReports } from "@/lib/savol/moderation-repository";
 import { moderateSavolAction } from "./actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Savol Moderation | Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Community Moderation | Admin", robots: { index: false, follow: false } };
 
 const copy = {
-  uz: { title: "Savol moderatsiyasi", back: "Admin panel", empty: "Ochiq shikoyatlar yo‘q.", question: "Savol", answer: "Javob", reporter: "Shikoyatchi", reason: "Sabab", details: "Izoh", open: "Savolni ochish", publish: "Tiklash", hide: "Yashirish", remove: "Olib tashlash", reasons: { spam: "Spam", abuse: "Haqorat / suiiste’mol", misinformation: "Noto‘g‘ri ma’lumot", other: "Boshqa" } },
-  de: { title: "Savol-Moderation", back: "Adminbereich", empty: "Keine offenen Meldungen.", question: "Frage", answer: "Antwort", reporter: "Meldender Nutzer", reason: "Grund", details: "Hinweis", open: "Frage öffnen", publish: "Wiederherstellen", hide: "Ausblenden", remove: "Entfernen", reasons: { spam: "Spam", abuse: "Beleidigung / Missbrauch", misinformation: "Falsche Information", other: "Sonstiges" } },
+  uz: { title: "Community moderatsiyasi", back: "Admin panel", empty: "Ochiq shikoyatlar yo‘q.", question: "Savol", answer: "Javob", reporter: "Shikoyatchi", reason: "Sabab", details: "Izoh", open: "Savolni ochish", publish: "Tiklash", hide: "Yashirish", remove: "Olib tashlash", reasons: { spam: "Spam", abuse: "Haqorat / suiiste’mol", misinformation: "Noto‘g‘ri ma’lumot", other: "Boshqa" } },
+  de: { title: "Community-Moderation", back: "Adminbereich", empty: "Keine offenen Meldungen.", question: "Frage", answer: "Antwort", reporter: "Meldender Nutzer", reason: "Grund", details: "Hinweis", open: "Frage öffnen", publish: "Wiederherstellen", hide: "Ausblenden", remove: "Entfernen", reasons: { spam: "Spam", abuse: "Beleidigung / Missbrauch", misinformation: "Falsche Information", other: "Sonstiges" } },
 } as const;
 
 export default async function SavolModerationPage() {
@@ -44,7 +44,7 @@ export default async function SavolModerationPage() {
                   {report.details ? <div className="sm:col-span-2"><dt className="font-bold">{t.details}</dt><dd>{report.details}</dd></div> : null}
                 </dl>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  <Link href={`/savol/${report.questionSlug}`} className="inline-flex min-h-10 items-center rounded-xl border border-slate-300 px-3.5 text-sm font-bold dark:border-slate-700">{t.open}</Link>
+                  <Link href={`/community/${report.questionSlug}`} className="inline-flex min-h-10 items-center rounded-xl border border-slate-300 px-3.5 text-sm font-bold dark:border-slate-700">{t.open}</Link>
                   {(["published", "hidden", "removed"] as const).map((status) => (
                     <form action={moderateSavolAction} key={status}>
                       <input type="hidden" name="locale" value={locale} /><input type="hidden" name="reportId" value={report.id} /><input type="hidden" name="targetId" value={report.targetId} /><input type="hidden" name="targetType" value={report.targetType} /><input type="hidden" name="status" value={status} />

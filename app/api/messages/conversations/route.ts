@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { getCurrentPublicUser } from "@/lib/auth/user";
 import { listConversations, startConversation, validId } from "@/lib/messaging/messaging-repository";
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentPublicUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json({ conversations: await listConversations(user.user.id) }, { headers: { "Cache-Control": "no-store" } });
+  const selected = new URL(request.url).searchParams.get("conversation");
+  return NextResponse.json({ conversations: await listConversations(user.user.id, selected && validId(selected) ? selected : undefined) }, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(request: Request) {
   const user = await getCurrentPublicUser();

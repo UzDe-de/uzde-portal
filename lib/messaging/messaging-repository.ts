@@ -21,7 +21,7 @@ export async function startConversation(userId: string, kind: ListingKind, listi
   return result.rows[0]?.id ?? null;
 }
 
-export async function listConversations(userId: string) {
+export async function listConversations(userId: string, selectedId?: string) {
   const result = await getDb().query<{
     id: string; title: string; other_name: string; last_message: string | null; updated_at: Date;
     unread_count: string; kind: ListingKind; market_id: string | null; listing_slug: string | null; listing_price: string | null; listing_currency: string | null; image_url: string | null;
@@ -44,8 +44,9 @@ export async function listConversations(userId: string) {
     LEFT JOIN travel_listings t ON t.id=c.travel_listing_id
     LEFT JOIN user_profiles p ON p.user_id=CASE WHEN c.starter_user_id=$1::bigint THEN c.owner_user_id ELSE c.starter_user_id END
     WHERE c.starter_user_id=$1::bigint OR c.owner_user_id=$1::bigint
-    ORDER BY c.updated_at DESC LIMIT 100`, [userId]);
-  return result.rows.map(({ market_id, ...row }) => ({
+    ORDER BY CASE WHEN c.id = $2::bigint THEN 0 ELSE 1 END, c.updated_at DESC, c.id DESC LIMIT 100`, [userId, selectedId && validId(selectedId) ? selectedId : null]);
+  // Include an older explicitly selected conversation without altering its activity timestamp.
+  return result.rows.sort((a, b) => b.updated_at.getTime() - a.updated_at.getTime()).map(({ market_id, ...row }) => ({
     ...row,
     listing_slug: market_id && row.listing_slug
       ? marketPublicKey({ id: market_id, slug: row.listing_slug })

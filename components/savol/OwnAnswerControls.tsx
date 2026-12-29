@@ -1,19 +1,23 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import DiscussionEditor from "./DiscussionEditor";
+import { useState, useTransition, type ReactNode } from "react";
+import DiscussionMessage, { type DiscussionMessageIdentity } from "./DiscussionMessage";
 import { useRouter } from "next/navigation";
 import OwnerActionDropdown from "@/components/savol/OwnerActionDropdown";
-import { removeOwnAnswerAction, updateOwnAnswerAction } from "@/app/savol/[slug]/actions";
+import { removeOwnAnswerAction, updateOwnAnswerAction } from "@/app/community/[slug]/actions";
 
-type Props = Readonly<{
+type Props = DiscussionMessageIdentity & Readonly<{
   locale: "uz" | "de";
   slug: string;
   answerId: string;
   body: string;
   isOwner: boolean;
+  actions: ReactNode;
+  attachments: ReactNode;
 }>;
 
-export default function OwnAnswerControls({ locale, slug, answerId, body, isOwner }: Props) {
+export default function OwnAnswerControls({ locale, slug, answerId, body, isOwner, actions, attachments, ...identity }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(body);
@@ -35,45 +39,23 @@ export default function OwnAnswerControls({ locale, slug, answerId, body, isOwne
     });
   };
 
-  const remove = () => {
-    if (!window.confirm(de ? "Antwort wirklich entfernen? Dieser Vorgang kann nicht rückgängig gemacht werden." : "Javobni o‘chirishni tasdiqlaysizmi? Bu amalni ortga qaytarib bo‘lmaydi.")) return;
-    setError(null);
-    startTransition(async () => {
-      try {
-        const result = await removeOwnAnswerAction({ locale, slug, answerId });
-        if (result.error) { setError(result.error); return; }
-        router.refresh();
-      } catch {
-        setError(de ? "Entfernen fehlgeschlagen. Bitte erneut versuchen." : "O‘chirishda xatolik yuz berdi. Qayta urinib ko‘ring.");
-      }
-    });
+  const remove = async () => {
+    const result = await removeOwnAnswerAction({ locale, slug, answerId });
+    if (!result.error) router.refresh();
+    return result;
   };
 
-  return (
-    <div className="mt-1.5 min-w-0">
-      {editing && isOwner ? (
-        <div className="space-y-2">
-          <label className="sr-only" htmlFor={`edit-answer-${answerId}`}>{de ? "Antwort bearbeiten" : "Javobni tahrirlash"}</label>
-          <textarea id={`edit-answer-${answerId}`} value={draft} onChange={(event) => setDraft(event.target.value)}
-            minLength={10} maxLength={10000} rows={5} disabled={pending}
-            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={save} disabled={pending || draft.trim().length < 10 || draft.trim().length > 10000}
-              className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{de ? "Speichern" : "Saqlash"}</button>
-            <button type="button" onClick={() => { setEditing(false); setDraft(body); setError(null); }} disabled={pending}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700">{de ? "Abbrechen" : "Bekor qilish"}</button>
-          </div>
-        </div>
-      ) : (
-        <p className="whitespace-pre-wrap break-words text-sm leading-[1.55rem] font-normal text-slate-800 dark:text-slate-200">{body}</p>
-      )}
-      {isOwner && !editing && (
-        <div className="absolute right-0 top-4">
-          <OwnerActionDropdown locale={locale} label={de ? "Antwort verwalten" : "Javobni boshqarish"} disabled={pending}
-            onEdit={() => { setEditing(true); setError(null); }} onRemove={remove} />
-        </div>
-      )}
-      {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
-    </div>
-  );
+  const editor = editing && isOwner ? (
+    <DiscussionEditor locale={locale} label={de ? "Antwort bearbeiten" : "Javobni tahrirlaş"}
+      value={draft} minLength={10} maxLength={10000} pending={pending} onChange={setDraft}
+      onCancel={() => { setEditing(false); setDraft(body); setError(null); }} onSave={save} />
+  ) : undefined;
+  const ownerMenu = isOwner && !editing ? (
+    <OwnerActionDropdown locale={locale} label={de ? "Antwort verwalten" : "Javobni boshqarish"} disabled={pending}
+      onEdit={() => { setDraft(body); setEditing(true); setError(null); }} removeTitle={de ? "Antwort löschen?" : "Javobni öçirasizmi?"} onRemove={remove} />
+  ) : undefined;
+
+  return <DiscussionMessage {...identity} body={body} editor={editor} ownerMenu={ownerMenu}
+    attachments={attachments} actions={actions}
+    error={error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>} />;
 }

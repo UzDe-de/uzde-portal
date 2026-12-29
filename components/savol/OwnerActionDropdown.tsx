@@ -1,63 +1,173 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import styles from "./SavolDetail.module.css";
+import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 
 type Props = Readonly<{
   locale: "uz" | "de";
   label: string;
   onEdit: () => void;
-  onRemove: () => void;
+  onRemove: () => Promise<{ error: string | null }>;
+  removeTitle: string;
+  removeDescription?: string;
   disabled?: boolean;
 }>;
 
-const MENU_EVENT = "savol:owner-menu-open";
+/** Keep the menu within the visible viewport, preferring the space below its trigger. */
+export function ownerMenuPosition(trigger: Pick<DOMRect, "left" | "right" | "top" | "bottom">,
+  size: Pick<DOMRect, "width" | "height">, viewport: { left: number; top: number; width: number; height: number }) {
+  const edge = 8;
+  const gap = 4;
+  const minLeft = viewport.left + edge;
+  const minTop = viewport.top + edge;
+  const maxLeft = Math.max(minLeft, viewport.left + viewport.width - size.width - edge);
+  const maxTop = Math.max(minTop, viewport.top + viewport.height - size.height - edge);
+  const below = trigger.bottom + gap;
+  const above = trigger.top - size.height - gap;
+  const spaceBelow = viewport.top + viewport.height - edge - below;
+  const spaceAbove = trigger.top - gap - minTop;
+  const preferBelow = spaceBelow >= size.height || (spaceAbove < size.height && spaceBelow >= spaceAbove);
+  return {
+    left: Math.max(minLeft, Math.min(trigger.right - size.width, maxLeft)),
+    top: Math.max(minTop, Math.min(preferBelow ? below : above, maxTop)),
+  };
+}
 
-export default function OwnerActionDropdown({ locale, label, onEdit, onRemove, disabled = false }: Props) {
+export default function OwnerActionDropdown({ locale, label, onEdit, onRemove, removeTitle, removeDescription, disabled = false }: Props) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [removing, startRemove] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const id = useId();
   const de = locale === "de";
+
+  function closeMenu(restoreFocus = false) {
+    const menu = menuRef.current;
+    if (menu?.matches(":popover-open")) menu.hidePopover();
+    if (restoreFocus) buttonRef.current?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     if (!open) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) setOpen(false);
+    // The discussion has its own scrolling container. Close instead of leaving a floating
+    // menu anchored to a message that is no longer visible.
+    const closeOnMove = (event: Event) => {
+      const menu = menuRef.current;
+      if (event.type === "scroll" && event.target instanceof Node && menu?.contains(event.target)) return;
+      if (menu?.matches(":popover-open")) menu.hidePopover();
     };
-    const closeEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); setOpen(false); buttonRef.current?.focus(); }
-    };
-    const closeOther = (event: Event) => {
-      if (event instanceof CustomEvent && event.detail !== containerRef.current) setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeEscape);
-    document.addEventListener(MENU_EVENT, closeOther);
+    window.addEventListener("scroll", closeOnMove, true);
+    window.addEventListener("resize", closeOnMove);
+    window.visualViewport?.addEventListener("resize", closeOnMove);
+    window.visualViewport?.addEventListener("scroll", closeOnMove);
     return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeEscape);
-      document.removeEventListener(MENU_EVENT, closeOther);
+      window.removeEventListener("scroll", closeOnMove, true);
+      window.removeEventListener("resize", closeOnMove);
+      window.visualViewport?.removeEventListener("resize", closeOnMove);
+      window.visualViewport?.removeEventListener("scroll", closeOnMove);
     };
   }, [open]);
 
-  const toggle = () => {
-    if (!open) document.dispatchEvent(new CustomEvent(MENU_EVENT, { detail: containerRef.current }));
-    setOpen((value) => !value);
-  };
+  function showMenu(last = false) {
+    const menu = menuRef.current;
+    const trigger = buttonRef.current;
+    if (!menu || !trigger || disabled || removing) return;
+    if (!menu.matches(":popover-open")) menu.showPopover();
+    const visual = window.visualViewport;
+    const viewport = { left: visual?.offsetLeft ?? 0, top: visual?.offsetTop ?? 0,
+      width: visual?.width ?? document.documentElement.clientWidth, height: visual?.height ?? document.documentElement.clientHeight };
+    menu.style.maxWidth = `${Math.max(0, viewport.width - 16)}px`;
+    menu.style.maxHeight = `${Math.max(0, viewport.height - 16)}px`;
+    const position = ownerMenuPosition(trigger.getBoundingClientRect(), menu.getBoundingClientRect(), viewport);
+    menu.style.left = `${position.left}px`;
+    menu.style.top = `${position.top}px`;
+    const items = menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    items[last ? items.length - 1 : 0]?.focus({ preventScroll: true });
+  }
+
+  function handleMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    const index = items.findIndex((item) => item === document.activeElement);
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (event.key === "Escape" || event.key === "Tab") {
+      if (event.key === "Escape") event.preventDefault();
+      closeMenu(true);
+    } else if (keys.includes(event.key)) {
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 :
+        (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus({ preventScroll: true });
+    }
+  }
+
+  function askRemove() {
+    closeMenu(true);
+    setError(null);
+    dialogRef.current?.showModal();
+    cancelRef.current?.focus({ preventScroll: true });
+  }
+
+  function confirmRemove() {
+    if (removing) return;
+    setError(null);
+    startRemove(async () => {
+      try {
+        const result = await onRemove();
+        if (result.error) { setError(result.error); return; }
+        dialogRef.current?.close();
+      } catch {
+        setError(de ? "Löschen fehlgeschlagen. Bitte erneut versuchen." : "Öçirişda xatolik yuz berdi. Qayta urinib köring.");
+      }
+    });
+  }
 
   return (
-    <div ref={containerRef} className="relative z-10 shrink-0">
-      <button ref={buttonRef} type="button" disabled={disabled} aria-label={label} aria-haspopup="menu" aria-expanded={open}
-        onClick={toggle}
-        className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
-        <Ellipsis size={19} />
+    <div className={styles.ownerControl}>
+      <button ref={buttonRef} type="button" disabled={disabled || removing} aria-label={label}
+        aria-haspopup="menu" aria-expanded={open} aria-controls={`${id}-menu`} popoverTarget={`${id}-menu`}
+        onClick={(event) => {
+          event.preventDefault();
+          if (menuRef.current?.matches(":popover-open")) closeMenu(true); else showMenu();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault(); showMenu(event.key === "ArrowUp");
+          }
+        }}
+        className={styles.ownerTrigger}>
+        <Ellipsis size={19} aria-hidden="true" />
       </button>
-      {open && (
-        <div role="menu" aria-label={label} className="absolute right-0 top-full z-30 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); onEdit(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Pencil size={16} />{de ? "Bearbeiten" : "Tahrirlash"}</button>
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); onRemove(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"><Trash2 size={16} />{de ? "Löschen" : "O‘chirish"}</button>
+      <div id={`${id}-menu`} ref={menuRef} popover="auto" role="menu" aria-label={label}
+        onToggle={(event) => { if (event.target === event.currentTarget) setOpen(event.newState === "open"); }}
+        onKeyDown={handleMenuKey} className={styles.ownerMenu}>
+        <button role="menuitem" type="button" tabIndex={-1} onClick={() => { closeMenu(true); onEdit(); }} className={styles.ownerMenuItem}>
+          <Pencil size={15} aria-hidden="true" />{de ? "Bearbeiten" : "Tahrirlaş"}
+        </button>
+        <button role="menuitem" type="button" tabIndex={-1} onClick={askRemove} className={`${styles.ownerMenuItem} ${styles.ownerDanger}`}>
+          <Trash2 size={15} aria-hidden="true" />{de ? "Löschen" : "Öçiriş"}
+        </button>
+      </div>
+      <dialog ref={dialogRef} aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}
+        aria-busy={removing} onCancel={(event) => { if (removing) event.preventDefault(); }}
+        className={styles.ownerDialog}>
+        <div className={styles.ownerDialogContent}>
+          <div className={styles.ownerDialogIcon}><Trash2 size={20} aria-hidden="true" /></div>
+          <h2 id={`${id}-title`}>{removeTitle}</h2>
+          <p id={`${id}-description`}>{removeDescription || (de ? "Diese Aktion kann nicht rückgängig gemacht werden." : "Bu amalni ortga qaytarib bölmaydi.")}</p>
+          {error && <p role="alert" className={styles.ownerError}>{error}</p>}
+          <div className={styles.ownerDialogActions}>
+            <button type="button" ref={cancelRef} className={styles.editCancel}
+              disabled={removing} onClick={() => dialogRef.current?.close()}>{de ? "Abbrechen" : "Bekor qiliş"}</button>
+            <button type="button" className={styles.deleteConfirm} disabled={removing} onClick={confirmRemove}>
+              {removing ? (de ? "Wird gelöscht…" : "Öçirilmoqda…") : (de ? "Löschen" : "Öçiriş")}
+            </button>
+          </div>
         </div>
-      )}
+      </dialog>
     </div>
   );
 }

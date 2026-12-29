@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import NextImage from "next/image";
 import Cropper, { type Area } from "react-easy-crop";
 import { Minus, Plus, RotateCcw, UserRound, X } from "lucide-react";
 
@@ -169,7 +170,7 @@ export default function ProfileAvatarUpload({
         <div className="flex items-center gap-4">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             {url
-              ? <img src={url} alt="" className="h-full w-full object-cover" />
+              ? <NextImage src={url} alt="" width={80} height={80} unoptimized className="h-full w-full object-cover" />
               : <UserRound size={32} aria-hidden="true" />}
           </div>
 

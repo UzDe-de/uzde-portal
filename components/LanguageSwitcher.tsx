@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useRef, useEffect, useTransition } from "react";
 
-import { usePathname, useRouter } from "../i18n/navigation";
+import { getPathname, usePathname, useRouter } from "../i18n/navigation";
 
 type SupportedLocale = "uz" | "de";
 
@@ -57,12 +57,26 @@ export default function LanguageSwitcher({
   }, [isOpen]);
 
   const changeLocale = (nextLocale: SupportedLocale) => {
-    if (nextLocale === locale || isPending) {
-      return;
-    }
+    if (isPending) return;
+
+    // Community has an intercepted @detail route. A locale-changing soft
+    // navigation can retain that slot while replacing the canonical page.
+    // Use the actual browser URL and request a clean localized route tree.
+    const url = new URL(window.location.href);
+    const internalPath = url.pathname.replace(/^\/(?:uz|de)(?=\/|$)/, "");
+    const isCommunity = internalPath === "/community" || internalPath.startsWith("/community/");
+    const localizedPath = isCommunity ? getPathname({ href: internalPath, locale: nextLocale }) : null;
+
+    if (nextLocale === locale && (!localizedPath || localizedPath === url.pathname)) return;
 
     setIsOpen(false);
     onLocaleChange?.();
+
+    if (localizedPath) {
+      url.pathname = localizedPath;
+      window.location.replace(url.href);
+      return;
+    }
 
     startTransition(() => {
       router.replace(pathname, {

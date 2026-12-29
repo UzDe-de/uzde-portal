@@ -31,7 +31,7 @@ export default function PremiumPricing({ locale, initialContext, profileUrl }: R
       : entryContext === "specialist" || entryContext === "organization"
         ? entryContext
         : null;
-    if (resolvedContext && resolvedContext !== initialContext) {
+    if (resolvedContext) {
       queueMicrotask(() => setContext(resolvedContext));
     }
     if (url.searchParams.has("context")) {

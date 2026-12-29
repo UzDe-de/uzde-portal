@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".telegram-ui-backups/**",
     ".patch-backups/**",
+    ".uzde-backups/**",
     ".next-backup-m17/**",
     "out/**",
     "build/**",

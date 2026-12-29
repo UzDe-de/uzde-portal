@@ -14,4 +14,4 @@ export function parseParcelDetails(raw: unknown): ParcelDetails | null {
  dimensions: typeof v.dimensions === "string" ? v.dimensions : null, handover: typeof v.handover === "string" ? v.handover : null };
 }
 export const parcelCargoLabels = { parcel:{uz:"Yuk",de:"Paket"}, documents:{uz:"Hujjat",de:"Dokumente"}, both:{uz:"Yuk va hujjat",de:"Paket und Dokumente"} } as const;
-export const parcelPaymentLabels = { paid:{uz:"To‘lovli",de:"Kostenpflichtig"}, free:{uz:"Bepul",de:"Kostenlos"}, negotiable:{uz:"Narx kelishiladi",de:"Preis verhandelbar"} } as const;
+export const parcelPaymentLabels = { paid:{uz:"Tölovli",de:"Kostenpflichtig"}, free:{uz:"Bepul",de:"Kostenlos"}, negotiable:{uz:"Narx kelişiladi",de:"Preis verhandelbar"} } as const;

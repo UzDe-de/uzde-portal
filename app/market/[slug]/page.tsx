@@ -144,7 +144,16 @@ export default async function MarketDetailPage({ params, searchParams }: Props) 
             <p className="hidden lg:flex mt-3 items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><MarketDetailIcon name="pin" className="h-4 w-4 text-emerald-700" />{formatMarketLocation(item.cityName, item.stateName)}</p>
           </section>
           {!isOwnListing && <div className="flex flex-wrap items-start gap-2 pb-2">
-            {item.status === "reserved" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">{locale === "de" ? "Diese Anzeige ist derzeit reserviert." : "Bu e’lon hozir band qilingan."}</p> : <div className="min-w-0 flex-1 basis-40 [&>section]:mt-0"><MarketContactLinks contact={item} title={item.title} locale={locale} messaging={seller ? { listingId: item.id } : undefined} /></div>}
+            {item.status === "reserved" ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">{locale === "de" ? "Diese Anzeige ist derzeit reserviert." : "Bu e’lon hozir band qilingan."}</p> : <div className="min-w-0 flex-1 basis-40 [&>section]:mt-0"><MarketContactLinks contact={item} title={item.title} locale={locale} messaging={seller ? {
+              listingId: item.id,
+              signedIn: Boolean(currentUser),
+              preview: {
+                title: item.title,
+                authorName: seller.displayName,
+                price: formatMarketPrice(item, locale),
+                imageUrl: images[0] ? `/api/market/images/${images[0].id}` : null,
+              },
+            } : undefined} /></div>}
           <MarketFavoriteButton listingId={item.id} locale={locale} />
           <div className="max-lg:[&_button]:!h-12 max-lg:[&_button]:!w-12 max-lg:[&_button]:!rounded-lg [&>div>button]:!h-12 [&>div>button]:!w-12 [&>div>button]:!rounded-lg [&>div>button]:border [&>div>button]:border-[var(--border)]"><ShareButton locale={locale} title={item.title} shareUrl={`https://uzde.de/${locale}/market/${marketPublicKey(item)}`} variant="guide" iconOnly ariaLabel={locale === "de" ? "Anzeige teilen" : "E’lonni ulaşiş"} /></div>
           </div>}

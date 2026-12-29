@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
@@ -32,7 +33,7 @@ export default async function EditorialPartnersSection() {
               {partners.map((partner) => (
                 <a key={partner.url} href={partner.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-offset-4" aria-label={partner.name}>
                   {/* Partner logos are rendered only after verified data is supplied. */}
-                  <img src={partner.logo} alt={partner.name} className="h-12 w-auto max-w-40 object-contain" />
+                  <Image src={partner.logo} alt={partner.name} width={160} height={48} unoptimized className="h-12 w-auto max-w-40 object-contain" />
                 </a>
               ))}
             </div>

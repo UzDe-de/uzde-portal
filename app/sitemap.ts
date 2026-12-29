@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { getGuideCategories } from "@/data/guide/categories";
+import { getPublishedQuestionSitemapEntries } from "@/lib/savol/savol-repository";
 import {
   getPastPublishedEvents,
   getUpcomingPublishedEvents,
@@ -108,6 +109,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     specialists,
     upcomingEvents,
     pastEvents,
+    communityQuestions,
   ] = await Promise.all([
     getPublishedNews("uz"),
     getPublishedJobGuides("uz"),
@@ -115,6 +117,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPublishedSpecialists("uz"),
     getUpcomingPublishedEvents("uz"),
     getPastPublishedEvents("uz"),
+    getPublishedQuestionSitemapEntries(),
   ]);
 
   const newsLastModified =
@@ -328,6 +331,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
 
     ...createLocalizedEntries(
+      "/community",
+      {
+        changeFrequency: "daily",
+        priority: 0.8,
+        lastModified: getLatestLastModified(communityQuestions.map(question => question.updatedAt)),
+      },
+    ),
+
+    ...createLocalizedEntries(
       "/support",
       {
         changeFrequency:
@@ -486,6 +498,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ),
       );
     }
+  }
+
+  for (const question of communityQuestions) {
+    entries.push(
+      ...createLocalizedEntries(
+        `/community/${encodeURIComponent(question.slug)}`,
+        { changeFrequency: "daily", priority: 0.7, lastModified: question.updatedAt },
+      ),
+    );
   }
 
   return entries;

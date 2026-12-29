@@ -11,7 +11,7 @@ export default function DesktopQuickNavigation() {
   const links = [
     { href: "/market", label: "Market" },
     { href: "/travel", label: isGerman ? "Reisen" : "Sayohat" },
-    { href: "/savol", label: isGerman ? "Fragen" : "Savollar" },
+    { href: "/community", label: t("questions") },
     { href: "/support", label: isGerman ? "Beitragen" : "Hissa qo‘shish" },
   ] as const;
 

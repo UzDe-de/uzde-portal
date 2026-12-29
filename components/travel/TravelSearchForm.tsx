@@ -1,23 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarDays, Search } from "lucide-react";
-import { usePathname } from "@/i18n/navigation";
+import { useId, useState } from "react";
+import FilterDropdown from "@/components/shared/FilterDropdown";
+import TravelDatePicker from "./TravelDatePicker";
+import { ArrowLeftRight, ChevronDown, MapPin, Search, SlidersHorizontal } from "lucide-react";
+import styles from "./TravelEditorial.module.css";
+import { usePathname } from "next/navigation";
 import { TRAVEL_LISTING_KINDS, type TravelListingKind } from "@/types/travel";
 import { travelKinds } from "@/lib/travel/travel-labels";
 import {
   countryLabel,
+  countryTimezone,
   travelCountries,
   regionsForCountry,
   type TravelCountry,
 } from "@/lib/travel/travel-regions";
 
+type CountryFilter = TravelCountry | "";
+
 type Props = {
   locale: "uz" | "de";
   service: "ride" | "companion" | "parcel";
   kind?: TravelListingKind;
-  from?: TravelCountry;
-  to?: TravelCountry;
+  from?: CountryFilter;
+  to?: CountryFilter;
+  fromCity?: string;
+  toCity?: string;
   fromRegion?: string;
   toRegion?: string;
   date?: string;
@@ -25,15 +33,35 @@ type Props = {
   cargoType?: string; paymentType?: string;
 };
 
-const inputClass =
-  "block min-h-11 w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-10 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
+type TravelFilterOption<T extends string> = Readonly<{ value: T; label: string }>;
+
+function TravelFilter<T extends string>({
+  name, label, value, options, onChange, disabled = false,
+}: {
+  name: string;
+  label: string;
+  value: T;
+  options: ReadonlyArray<TravelFilterOption<T>>;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <fieldset className={styles.dropdown} disabled={disabled}>
+      <input type="hidden" name={name} value={value} disabled={disabled} />
+      <FilterDropdown id={id} label={label} value={value} options={options} onChange={onChange} />
+    </fieldset>
+  );
+}
 
 export default function TravelSearchForm({
   locale,
   service,
   kind,
-  from = "UZ",
-  to = "DE",
+  from = "",
+  to = "",
+  fromCity = "",
+  toCity = "",
   fromRegion = "",
   toRegion = "",
   date = "",
@@ -41,113 +69,147 @@ export default function TravelSearchForm({
   cargoType = "", paymentType = "",
 }: Props) {
   const pathname = usePathname();
-  const [origin, setOrigin] = useState<TravelCountry>(from);
-  const [destination, setDestination] = useState<TravelCountry>(to);
+  const [origin, setOrigin] = useState<CountryFilter>(from);
+  const [destination, setDestination] = useState<CountryFilter>(to);
+  const [originCity, setOriginCity] = useState(fromCity);
+  const [destinationCity, setDestinationCity] = useState(toCity);
   const [originRegion, setOriginRegion] = useState(fromRegion);
   const [destinationRegion, setDestinationRegion] = useState(toRegion);
+  const [selectedKind, setSelectedKind] = useState<string>(kind ?? "");
+  const [selectedCargo, setSelectedCargo] = useState(cargoType);
+  const [selectedPayment, setSelectedPayment] = useState(paymentType);
   const de = locale === "de";
+  const countryOptions: TravelFilterOption<CountryFilter>[] = [
+    { value: "", label: de ? "Alle Länder" : "Barça davlatlar" },
+    ...travelCountries.map((value) => ({ value, label: countryLabel(value, locale) })),
+  ];
 
   const swapDirection = () => {
     setOrigin(destination);
     setDestination(origin);
+    setOriginCity(destinationCity);
+    setDestinationCity(originCity);
     setOriginRegion(destinationRegion);
     setDestinationRegion(originRegion);
   };
 
-  const selectArrow = (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-
   const countryField = (
     name: "from" | "to",
-    country: TravelCountry,
-    setCountry: (value: TravelCountry) => void,
+    country: CountryFilter,
+    setCountry: (value: CountryFilter) => void,
     setRegion: (value: string) => void,
   ) => (
-    <label className="relative block min-w-0 text-sm font-semibold">
-      <span className="pointer-events-none absolute left-3 top-1.5 z-10 text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:static sm:block sm:text-sm sm:font-semibold sm:text-inherit">
-        {name === "from" ? (de ? "Von" : "Qayerdan") : (de ? "Nach" : "Qayerga")}
-      </span>
-      <span className="relative block sm:mt-2">
-        <select
-          name={name}
-          value={country}
-          onChange={(event) => {
-            setCountry(event.target.value as TravelCountry);
-            setRegion("");
-          }}
-          className={`${inputClass} h-[52px] rounded-xl pt-[19px] pb-[4px] pl-3 text-sm font-semibold sm:h-auto sm:py-2`}
-        >
-          {travelCountries.map((code) => (
-            <option key={code} value={code}>{countryLabel(code, locale)}</option>
-          ))}
-        </select>
-        {selectArrow}
+    <TravelFilter<CountryFilter>
+      name={name}
+      label={name === "from" ? (de ? "Abfahrtsland" : "Jönaş davlati") : (de ? "Zielland" : "Boriş davlati")}
+      value={country}
+      options={countryOptions}
+      onChange={(value) => { setCountry(value); setRegion(""); }}
+    />
+  );
+
+  const cityField = (
+    name: "fromCity" | "toCity",
+    city: string,
+    setCity: (value: string) => void,
+    country: CountryFilter,
+  ) => (
+    <label className={styles.cityField}>
+      <span className={styles.fieldLabel}>{name === "fromCity" ? (de ? "Von" : "Qayerdan") : (de ? "Nach" : "Qayerga")}</span>
+      <span className={styles.cityControl}>
+        <MapPin size={18} aria-hidden="true" />
+        <input type="text" name={name} value={city} maxLength={120} autoComplete="off"
+          placeholder={country ? countryLabel(country, locale) : (de ? "Stadt eingeben" : "Şahar nomi")}
+          onChange={event => setCity(event.target.value)} />
       </span>
     </label>
   );
 
   const regionField = (
     name: "from" | "to",
-    country: TravelCountry,
+    country: CountryFilter,
     region: string,
     setRegion: (value: string) => void,
   ) => (
-    <label className="block min-w-0 text-sm font-medium text-slate-600 dark:text-slate-300">
-      <span className="block">{de ? "Region (optional)" : "Hudud (ixtiyoriy)"}</span>
-      <span className="relative mt-2 block">
-      <select
-        name={`${name}Region`}
-        value={region}
-        onChange={(event) => setRegion(event.target.value)}
-        className={inputClass}
-      >
-        <option value="">{de ? "Alle Regionen" : "Barcha hududlar"}</option>
-        {regionsForCountry(country).map((item) => (
-          <option key={item.code} value={item.code}>{item[locale]}</option>
-        ))}
-      </select>
-      {selectArrow}
-      </span>
-    </label>
+    <TravelFilter
+      name={`${name}Region`}
+      label={name === "from" ? (de ? "Abfahrtsregion" : "Jönaş hududi") : (de ? "Zielregion" : "Boriş hududi")}
+      value={region}
+      options={[
+        { value: "", label: de ? "Alle Regionen" : "Barça hududlar" },
+        ...(country ? regionsForCountry(country) : []).map((item) => ({ value: item.code, label: item[locale] })),
+      ]}
+      disabled={!country}
+      onChange={setRegion}
+    />
   );
 
   return (
-    <form action={pathname} method="get" className="mt-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:mt-5 sm:p-4">
+    <form action={pathname} method="get" className={styles.searchForm}>
       <input type="hidden" name="service" value={service} />
-      <div className="grid min-w-0 grid-cols-1 gap-3 sm:gap-2 sm:grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)_minmax(0,0.7fr)_auto] sm:items-end">
-        {countryField("from", origin, setOrigin, setOriginRegion)}
-        <div className="flex min-w-0 justify-center py-0 sm:w-auto">
-          <button type="button" aria-label={de ? "Richtung tauschen" : "Yo‘nalishni almashtirish"} onClick={swapDirection} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 border border-slate-200 bg-slate-50 text-lg hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">⇄</button>
+      <div className={styles.searchGrid}>
+        <div className={styles.routeFields}>
+          {cityField("fromCity", originCity, setOriginCity, origin)}
+          <button type="button" aria-label={de ? "Richtung tauschen" : "Yönalişni almaştiriş"} onClick={swapDirection} className={styles.swapButton}>
+            <ArrowLeftRight size={20} aria-hidden="true" />
+          </button>
+          {cityField("toCity", destinationCity, setDestinationCity, destination)}
         </div>
-        {countryField("to", destination, setDestination, setDestinationRegion)}
-        <label className="block w-full min-w-0 max-w-full text-sm font-semibold">
-          <span className="block">{de ? "Datum" : "Sana"}</span>
-          <span className="relative mt-2 block h-11 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
-            <input
-              type="date"
-              name="date"
-              defaultValue={date}
-              style={{ minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}
-              className="absolute inset-0 block h-full w-full min-w-0 max-w-full appearance-none bg-transparent py-2 pl-3 pr-11 text-sm text-slate-950 dark:text-white"
-            />
-            <CalendarDays aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
-          </span>
-        </label>
-        <button type="submit" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 text-sm font-bold text-white hover:bg-emerald-800 sm:w-auto"><Search aria-hidden="true" className="h-4 w-4 sm:hidden" />{de ? "Suchen" : "Qidirish"}</button>
+        <div className={styles.dateAndSubmit}>
+          <TravelDatePicker locale={locale} initialDate={date} timeZone={origin ? countryTimezone(origin) : "Europe/Berlin"} />
+          <button type="submit" className={styles.searchButton}><Search size={18} aria-hidden="true" />{de ? "Suchen" : "Qidiriş"}</button>
+        </div>
       </div>
-      <details className="group mt-3 border-t border-slate-100 pt-3 dark:border-slate-800" open={Boolean(kind || fromRegion || toRegion || womenOnly || cargoType || paymentType)}>
-        <summary className="cursor-pointer text-sm font-semibold text-slate-600 dark:text-slate-300">{de ? "Weitere Filter" : "Qo‘shimcha filtrlar"}</summary>
-        <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-3">
+      <details className={styles.filters} open={Boolean(kind || from || to || fromRegion || toRegion || womenOnly || cargoType || paymentType)}>
+        <summary className={styles.filterTrigger}><SlidersHorizontal size={17} aria-hidden="true" /><span>{de ? "Weitere Filter" : "Qöşimça filtrlar"}</span><ChevronDown size={16} aria-hidden="true" className={styles.filterChevron} /></summary>
+        <div className={styles.countryFilterGrid}>
+          {countryField("from", origin, setOrigin, setOriginRegion)}
+          {countryField("to", destination, setDestination, setDestinationRegion)}
+        </div>
+        <div className={styles.filterGrid}>
           {regionField("from", origin, originRegion, setOriginRegion)}
           {regionField("to", destination, destinationRegion, setDestinationRegion)}
-          <label className="block min-w-0 text-sm font-medium text-slate-600 dark:text-slate-300"><span className="block">{de ? "Anzeigenart" : "E’lon turi"}</span><span className="relative mt-2 block"><select name="kind" defaultValue={kind ?? ""} className={inputClass}><option value="">{de ? "Alle Anzeigen" : "Barcha e’lonlar"}</option>{TRAVEL_LISTING_KINDS.filter((listingKind) => listingKind.startsWith(`${service}_`)).map((listingKind) => <option key={listingKind} value={listingKind}>{travelKinds[listingKind][locale]}</option>)}</select>{selectArrow}</span></label>
+          <TravelFilter
+            name="kind"
+            label={de ? "Anzeigenart" : "E’lon turi"}
+            value={selectedKind}
+            options={[
+              { value: "", label: de ? "Alle Anzeigen" : "Barça e’lonlar" },
+              ...TRAVEL_LISTING_KINDS.filter((listingKind) => listingKind.startsWith(`${service}_`)).map((value) => ({ value, label: travelKinds[value][locale] })),
+            ]}
+            onChange={setSelectedKind}
+          />
         </div>
-        {service === "parcel" && <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">{de ? "Sendungsart" : "Yuk turi"}<select name="cargoType" defaultValue={cargoType} className={`${inputClass} mt-2`}><option value="">{de ? "Alle" : "Barchasi"}</option><option value="parcel">{de ? "Paket" : "Yuk"}</option><option value="documents">{de ? "Dokumente" : "Hujjat"}</option><option value="both">{de ? "Beides" : "Ikkalasi"}</option></select></label><label className="text-sm font-medium">{de ? "Zahlungsart" : "To‘lov turi"}<select name="paymentType" defaultValue={paymentType} className={`${inputClass} mt-2`}><option value="">{de ? "Alle" : "Barchasi"}</option><option value="paid">{de ? "Kostenpflichtig" : "To‘lovli"}</option><option value="free">{de ? "Kostenlos" : "Bepul"}</option><option value="negotiable">{de ? "Verhandelbar" : "Kelishiladi"}</option></select></label></div>}
-        {service !== "parcel" && <label className="mt-3 flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><input type="checkbox" name="womenOnly" value="1" defaultChecked={womenOnly} className="h-4 w-4 accent-emerald-700" />{de ? "Nur für Frauen" : "Faqat ayollar uchun"}</label>}
-        <div className="mt-3 flex justify-end"><a href={`${pathname}?service=${service}`} className="text-xs font-semibold text-slate-500 underline-offset-4 hover:underline">{de ? "Zurücksetzen" : "Tozalash"}</a></div>
+        {service === "parcel" && (
+          <div className={styles.parcelFilters}>
+            <TravelFilter
+              name="cargoType"
+              label={de ? "Sendungsart" : "Yuk turi"}
+              value={selectedCargo}
+              options={[
+                { value: "", label: de ? "Alle" : "Barçasi" },
+                { value: "parcel", label: de ? "Paket" : "Yuk" },
+                { value: "documents", label: de ? "Dokumente" : "Hujjat" },
+                { value: "both", label: de ? "Beides" : "Ikkalasi" },
+              ]}
+              onChange={setSelectedCargo}
+            />
+            <TravelFilter
+              name="paymentType"
+              label={de ? "Zahlungsart" : "Tölov turi"}
+              value={selectedPayment}
+              options={[
+                { value: "", label: de ? "Alle" : "Barçasi" },
+                { value: "paid", label: de ? "Kostenpflichtig" : "Tölovli" },
+                { value: "free", label: de ? "Kostenlos" : "Bepul" },
+                { value: "negotiable", label: de ? "Verhandelbar" : "Kelişiladi" },
+              ]}
+              onChange={setSelectedPayment}
+            />
+          </div>
+        )}
+        {service !== "parcel" && <label className={styles.checkboxField}><input type="checkbox" name="womenOnly" value="1" defaultChecked={womenOnly} className="h-4 w-4 accent-emerald-700" />{de ? "Nur für Frauen" : "Faqat ayollar uçun"}</label>}
+        <div className={styles.resetRow}><a href={`${pathname}?service=${service}`} className={styles.resetLink}>{de ? "Zurücksetzen" : "Tozalaş"}</a></div>
       </details>
     </form>
   );

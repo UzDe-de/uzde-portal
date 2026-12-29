@@ -76,7 +76,7 @@ function ArrowRightIcon() {
   );
 }
 
-function getCategoryStyles(_category: SearchCategory) {
+function getCategoryStyles() {
   return "border border-[#E5E5E5] bg-[#F4F4F3] text-[#55585D] dark:border-[#34383D] dark:bg-[#24272B] dark:text-[#C7C9CC]";
 }
 
@@ -366,9 +366,7 @@ export default function SearchSection() {
                             </h3>
 
                             <span
-                              className={`rounded-full px-3 py-1 text-xs font-semibold ${getCategoryStyles(
-                                item.category,
-                              )}`}
+                              className={`rounded-full px-3 py-1 text-xs font-semibold ${getCategoryStyles()}`}
                             >
                               {locale === "uz"
                                 ? toUzbekUiAlphabet(getSearchCategoryLabel(item.category, locale))

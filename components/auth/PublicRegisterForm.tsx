@@ -373,14 +373,24 @@ export default function PublicRegisterForm({
           className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200"
         >
           <p>{state.success}</p>
-          <a
-            href={`/${locale}/id/login`}
-            className="inline-flex font-bold underline underline-offset-4"
-          >
-            {locale === "de"
-              ? "Zur Anmeldung"
-              : "Kirish sahifasiga"}
-          </a>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+            <a
+              href={`/${locale}/id/resend-verification`}
+              className="font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              {locale === "de"
+                ? "Bestätigungs-E-Mail erneut senden"
+                : "Tasdiqlash xatini qayta yuborish"}
+            </a>
+            <a
+              href={`/${locale}/id/login`}
+              className="font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              {locale === "de"
+                ? "Zur Anmeldung"
+                : "Kirish sahifasiga"}
+            </a>
+          </div>
         </div>
       )}
 

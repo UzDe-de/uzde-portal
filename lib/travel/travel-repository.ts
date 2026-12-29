@@ -1,3 +1,4 @@
+import { travelCitySearchNames, type SuggestedTravelRoute, type TravelService } from "./travel-routes";
 import { parseParcelDetails, type ParcelDetails } from "@/lib/travel/parcel-details";
 import { parseCompanionDetails, type CompanionDetails } from "@/lib/travel/companion-details";
 import { randomBytes } from "node:crypto";
@@ -65,7 +66,7 @@ const columns = `id::text, author_user_id::text, slug, kind, status, content_lan
   parcel_details, price_amount::text, price_currency, published_at, expires_at,
   image_key, image_thumb_key, created_at, updated_at`;
 
-/** Human-readable, stable URL. Random suffix prevents collisions even for identical trips. */
+/** Stable route URL. The database unique constraint handles suffix collisions. */
 function travelSlug(input: TravelDraftInput): string {
   const segment = (value: string) => value
     .normalize("NFKD")
@@ -75,33 +76,34 @@ function travelSlug(input: TravelDraftInput): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 36).replace(/-+$/g, "") || "shahar";
-  const localDate = new Intl.DateTimeFormat("en-CA", {
-    timeZone: input.departureTimezone, year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date(input.departureAt)).replace(/\D/g, "");
-  const suffix = randomBytes(8).toString("hex");
-  return `${segment(input.originCity)}-${segment(input.destinationCity)}-${localDate}-${suffix}`;
+  const suffix = randomBytes(4).toString("hex");
+  return `${segment(input.originCity)}-${segment(input.destinationCity)}-${suffix}`;
 }
 
 const validTravelSlug = (slug: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 180;
 
 export async function createTravelDraft(input: TravelDraftInput): Promise<string> {
-  const slug = travelSlug(input);
-  const result = await getDb().query<{ id: string }>(`
-    INSERT INTO travel_listings (author_user_id, slug, kind, content_language, title,
-      description, transport_mode, origin_country_code, origin_city,
-      destination_country_code, destination_city, departure_at, departure_timezone,
-      arrival_at, flight_number, transit_details, seats_available, assistance_details,
-      parcel_details, price_amount, price_currency, origin_region_code, destination_region_code, women_only, expires_at, passenger_count, companion_details, parcel_structured)
-    VALUES ($1::bigint,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::timestamptz,$13,
-      $14::timestamptz,$15,$16,$17,$18,$19,$20::numeric,$21,$22,$23,$24,
-      (($12::timestamptz AT TIME ZONE $13)::date + INTERVAL '1 day') AT TIME ZONE $13, $25, $26::jsonb, $27::jsonb)
-    RETURNING id::text`, [input.authorUserId, slug, input.kind, input.contentLanguage,
-      input.title, input.description, input.transportMode, input.originCountryCode,
-      input.originCity, input.destinationCountryCode, input.destinationCity,
-      input.departureAt, input.departureTimezone, input.arrivalAt, input.flightNumber,
-      input.transitDetails, input.seatsAvailable, input.assistanceDetails,
-      input.parcelDetails, input.priceAmount, input.priceCurrency, input.originRegionCode ?? null, input.destinationRegionCode ?? null, input.womenOnly, input.passengerCount, input.companionDetails ? JSON.stringify(input.companionDetails) : null, input.parcelStructured ? JSON.stringify(input.parcelStructured) : null]);
-  return result.rows[0].id;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const slug = travelSlug(input);
+    const result = await getDb().query<{ id: string }>(`
+      INSERT INTO travel_listings (author_user_id, slug, kind, content_language, title,
+        description, transport_mode, origin_country_code, origin_city,
+        destination_country_code, destination_city, departure_at, departure_timezone,
+        arrival_at, flight_number, transit_details, seats_available, assistance_details,
+        parcel_details, price_amount, price_currency, origin_region_code, destination_region_code, women_only, expires_at, passenger_count, companion_details, parcel_structured)
+      VALUES ($1::bigint,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::timestamptz,$13,
+        $14::timestamptz,$15,$16,$17,$18,$19,$20::numeric,$21,$22,$23,$24,
+        (($12::timestamptz AT TIME ZONE $13)::date + INTERVAL '1 day') AT TIME ZONE $13, $25, $26::jsonb, $27::jsonb)
+      ON CONFLICT (slug) DO NOTHING
+      RETURNING id::text`, [input.authorUserId, slug, input.kind, input.contentLanguage,
+        input.title, input.description, input.transportMode, input.originCountryCode,
+        input.originCity, input.destinationCountryCode, input.destinationCity,
+        input.departureAt, input.departureTimezone, input.arrivalAt, input.flightNumber,
+        input.transitDetails, input.seatsAvailable, input.assistanceDetails,
+        input.parcelDetails, input.priceAmount, input.priceCurrency, input.originRegionCode ?? null, input.destinationRegionCode ?? null, input.womenOnly, input.passengerCount, input.companionDetails ? JSON.stringify(input.companionDetails) : null, input.parcelStructured ? JSON.stringify(input.parcelStructured) : null]);
+    if (result.rows[0]) return result.rows[0].id;
+  }
+  throw new Error("Unable to allocate a unique travel listing slug");
 }
 
 export async function getOwnTravelListings(authorUserId: string): Promise<TravelListing[]> {
@@ -110,9 +112,16 @@ export async function getOwnTravelListings(authorUserId: string): Promise<Travel
   return result.rows.map(mapTravel);
 }
 
+/** Read the owner listings and capture one request-time reference for all expiry checks. */
+export async function getOwnTravelListingsSnapshot(authorUserId: string): Promise<{ listings: TravelListing[]; now: number }> {
+  const listings = await getOwnTravelListings(authorUserId);
+  return { listings, now: Date.now() };
+}
+
 export async function getPublishedTravelListings(filters: Readonly<{
   kind?: TravelListingKind; service?: "ride" | "companion" | "parcel"; originCountryCode?: string; destinationCountryCode?: string;
   originRegionCode?: string; destinationRegionCode?: string;
+  originCity?: string; destinationCity?: string;
   departureFrom?: string; departureTo?: string; departureDate?: string; womenOnly?: boolean; cargoType?: string; paymentType?: string; limit?: number;
 }> = {}): Promise<TravelListing[]> {
   const limit = Math.min(Math.max(filters.limit ?? 30, 1), 50);
@@ -130,11 +139,56 @@ export async function getPublishedTravelListings(filters: Readonly<{
       AND ($10::date IS NULL OR (departure_at AT TIME ZONE departure_timezone)::date = $10::date)
       AND ($12::text IS NULL OR (kind LIKE 'parcel_%' AND parcel_structured->>'cargoType'=$12))
       AND ($13::text IS NULL OR (kind LIKE 'parcel_%' AND (parcel_structured->>'paymentType'=$13 OR (parcel_structured IS NULL AND CASE WHEN price_amount=0 THEN 'free' WHEN price_amount>0 THEN 'paid' ELSE 'negotiable' END=$13))))
+      AND ($14::text[] IS NULL OR lower(btrim(origin_city)) = ANY($14::text[]))
+      AND ($15::text[] IS NULL OR lower(btrim(destination_city)) = ANY($15::text[]))
     ORDER BY departure_at ASC, id ASC LIMIT $6`, [filters.kind ?? null,
       filters.originCountryCode ?? null, filters.destinationCountryCode ?? null,
       filters.departureFrom ?? null, filters.departureTo ?? null, limit,
-      filters.originRegionCode ?? null, filters.destinationRegionCode ?? null, filters.service ?? null, filters.departureDate ?? null, filters.womenOnly ?? null, filters.cargoType ?? null, filters.paymentType ?? null]);
+      filters.originRegionCode ?? null, filters.destinationRegionCode ?? null, filters.service ?? null, filters.departureDate ?? null, filters.womenOnly ?? null, filters.cargoType ?? null, filters.paymentType ?? null,
+      travelCitySearchNames(filters.originCity), travelCitySearchNames(filters.destinationCity)]);
   return result.rows.map(mapTravel);
+}
+
+export type TravelRouteSummary = Readonly<{ routeId: string; count: number; minOfferPriceEur: number | null }>;
+
+/** Count all matching published rows, independent of the catalog pagination limit. */
+export async function getTravelRouteSummaries(service: TravelService, routes: readonly SuggestedTravelRoute[]): Promise<TravelRouteSummary[]> {
+  if (!routes.length) return [];
+  const input = routes.map(route => ({
+    route_id: route.id,
+    origin_country: route.from.country,
+    destination_country: route.to.country,
+    origin_names: travelCitySearchNames(route.from.city),
+    destination_names: travelCitySearchNames(route.to.city),
+  }));
+  const result = await getDb().query<{ route_id: string; listing_count: number; min_offer_price_eur: string | null }>(`
+    SELECT r.route_id, count(l.id)::int AS listing_count,
+      min(CASE
+        WHEN l.kind = ($1::text || '_offer') AND l.kind = 'parcel_offer'
+          AND l.parcel_structured->>'paymentType' = 'free' THEN 0
+        WHEN l.kind = ($1::text || '_offer')
+          AND coalesce(l.parcel_structured->>'paymentType', '') <> 'negotiable'
+          AND l.price_amount = 0 THEN 0
+        WHEN l.kind = ($1::text || '_offer')
+          AND coalesce(l.parcel_structured->>'paymentType', '') <> 'negotiable'
+          AND l.price_currency = 'EUR' AND l.price_amount > 0 THEN l.price_amount
+      END)::text AS min_offer_price_eur
+    FROM jsonb_to_recordset($2::jsonb) AS r(
+      route_id text, origin_country text, destination_country text,
+      origin_names text[], destination_names text[]
+    )
+    LEFT JOIN travel_listings l ON l.status = 'published' AND l.expires_at > NOW()
+      AND l.kind LIKE ($1::text || '_%')
+      AND l.origin_country_code = r.origin_country
+      AND l.destination_country_code = r.destination_country
+      AND (r.origin_names IS NULL OR lower(btrim(l.origin_city)) = ANY(r.origin_names))
+      AND (r.destination_names IS NULL OR lower(btrim(l.destination_city)) = ANY(r.destination_names))
+    GROUP BY r.route_id`, [service, JSON.stringify(input)]);
+  return result.rows.map(row => ({
+    routeId: row.route_id,
+    count: row.listing_count,
+    minOfferPriceEur: row.min_offer_price_eur === null ? null : Number(row.min_offer_price_eur),
+  }));
 }
 
 export async function changeOwnTravelStatus(input: Readonly<{

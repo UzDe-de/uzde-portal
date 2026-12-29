@@ -26,5 +26,5 @@ export async function moderateSavolAction(formData: FormData): Promise<void> {
   });
 
   revalidatePath(`/${locale}/admin/savol`);
-  revalidatePath(`/${locale}/savol`);
+  revalidatePath(`/${locale}/community`);
 }

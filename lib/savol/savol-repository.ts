@@ -224,6 +224,14 @@ export async function getPublishedQuestions(
   return result.rows.map(toQuestion);
 }
 
+/** Public sitemap records, without private or unneeded question fields. */
+export async function getPublishedQuestionSitemapEntries(): Promise<ReadonlyArray<Pick<Question, "slug" | "updatedAt">>> {
+  const result = await getDb().query<{ slug: string; updated_at: string | Date }>(
+    `SELECT slug, updated_at FROM questions WHERE status = 'published' ORDER BY updated_at DESC, id DESC`,
+  );
+  return result.rows.map(row => ({ slug: row.slug, updatedAt: toDateTimeString(row.updated_at) }));
+}
+
 export async function getPublishedQuestionBySlug(
   slug: string,
 ): Promise<Question | null> {
@@ -255,6 +263,59 @@ export async function getPublishedAnswersForQuestion(
   );
 
   return result.rows.map(toAnswer);
+}
+
+/** One read-only query for the question feed; mirror the detail page's published-answer rule. */
+export async function getPublishedAnswerCountsForQuestions(
+  questionIds: readonly string[],
+): Promise<Map<string, number>> {
+  const ids = [...new Set(questionIds)];
+  if (ids.length === 0) return new Map();
+  const result = await getDb().query<{ question_id: string; answer_count: number }>(
+    `SELECT question_id::text, COUNT(*)::int AS answer_count
+     FROM answers
+     WHERE status = 'published' AND question_id = ANY($1::bigint[])
+     GROUP BY question_id`,
+    [ids],
+  );
+  return new Map(result.rows.map(row => [row.question_id, row.answer_count]));
+}
+
+/** Public counters use all published questions and answers, not the limited feed. */
+export async function getPublishedCommunityStats(): Promise<{
+  questionCount: number;
+  answerCount: number;
+  unansweredCount: number;
+  categoryCounts: Map<string, number>;
+}> {
+  const { rows } = await getDb().query<{
+    category_id: string;
+    question_count: number;
+    answer_count: number;
+    unanswered_count: number;
+  }>(`
+    SELECT
+      q.category_id::text AS category_id,
+      COUNT(*)::int AS question_count,
+      COALESCE(SUM(a.answer_count), 0)::int AS answer_count,
+      COUNT(*) FILTER (WHERE a.answer_count IS NULL)::int AS unanswered_count
+    FROM questions q
+    LEFT JOIN (
+      SELECT question_id, COUNT(*) AS answer_count
+      FROM answers
+      WHERE status = 'published'
+      GROUP BY question_id
+    ) a ON a.question_id = q.id
+    WHERE q.status = 'published'
+    GROUP BY q.category_id
+  `);
+  const categoryCounts = new Map(rows.map(row => [row.category_id, row.question_count]));
+  return {
+    questionCount: rows.reduce((sum, row) => sum + row.question_count, 0),
+    answerCount: rows.reduce((sum, row) => sum + row.answer_count, 0),
+    unansweredCount: rows.reduce((sum, row) => sum + row.unanswered_count, 0),
+    categoryCounts,
+  };
 }
 
 export async function createQuestion(

@@ -60,7 +60,7 @@ export default function FounderSocials({ email, socialLinks, labels }: FounderSo
   const links = [{ key: "email" as const, label: labels.email, tooltip: email, href: `mailto:${email}`, external: false }, ...socialItems, ...zafarSocialLinks.map((item) => ({ key: item.platform, label: item.label, tooltip: item.label, href: item.href, external: true }))];
 
   return (
-    <div className="flex flex-wrap justify-center gap-3">
+    <div className="flex flex-wrap justify-center gap-2">
       {links.map((link) => (
         <div key={link.key} className="group/tooltip relative">
           <a

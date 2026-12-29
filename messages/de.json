@@ -934,7 +934,7 @@
     "home": "Zur Startseite",
     "guide": "Ratgeber ansehen"
   },
-  "DesktopQuickNavigation": {"home": "Startseite", "questions": "Fragen & Antworten", "market": "Marktplatz", "support": "Support", "navigation": "Schnellnavigation", "travel": "Reisen"},
+  "DesktopQuickNavigation": {"home": "Startseite", "questions": "Community", "market": "Marktplatz", "support": "Support", "navigation": "Schnellnavigation", "travel": "Reisen"},
   "PremiumEditorialOverview": {
     "about": {
       "label": "01 / PERSÖNLICHES PROFIL",

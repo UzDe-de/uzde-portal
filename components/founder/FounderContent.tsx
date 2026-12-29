@@ -120,7 +120,7 @@ export default function FounderContent({
       />
 
       <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
           <article className="group relative overflow-hidden rounded-[2rem] border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-cyan-50/70 p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-500/10 dark:border-emerald-400/15 dark:from-emerald-500/[0.07] dark:via-slate-900 dark:to-cyan-500/[0.05] sm:p-8">
             <div
               aria-hidden="true"
@@ -145,7 +145,7 @@ export default function FounderContent({
             </div>
           </article>
 
-          <aside className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+          <aside className="grid gap-5 xl:grid-cols-1">
             <div className="group relative overflow-hidden rounded-[2rem] border border-amber-200/70 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-amber-300 hover:shadow-xl hover:shadow-amber-500/10 dark:border-amber-400/15 dark:from-amber-500/[0.05] dark:via-slate-900 dark:to-emerald-500/[0.04]">
               <div
                 aria-hidden="true"

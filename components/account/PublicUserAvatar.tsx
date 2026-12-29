@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 type Props = {
   name?: string | null;
   avatarUrl?: string | null;
@@ -24,8 +26,11 @@ export default function PublicUserAvatar({
       className={`flex ${dimensions} shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200`}
     >
       {avatarUrl ? (
-        <img
+        <Image
           src={avatarUrl}
+          width={size === "lg" ? 64 : size === "md" ? 48 : 36}
+          height={size === "lg" ? 64 : size === "md" ? 48 : 36}
+          unoptimized
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"

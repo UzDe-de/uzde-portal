@@ -17,7 +17,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import HighlightedText from "./search/HighlightedText";
 import type {
@@ -434,6 +434,8 @@ function getResultIcon(item: SearchResult, locale: SearchLocale): CommandIconNam
 export default function CommandPalette() {
   const t = useTranslations("CommandPalette");
   const currentLocale = useLocale();
+  const pathname = usePathname();
+  const isSavolWorkspace = /^\/(?:uz|de)\/community(?:\/|$)/.test(pathname) && !pathname.endsWith("/edit");
   const locale: SearchLocale = currentLocale === "de" ? "de" : "uz";
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -484,6 +486,7 @@ export default function CommandPalette() {
 
   const closeLabel =
     locale === "de" ? "Suche schließen" : "Qidiruvni yopish";
+  const fullScreenSavolSearch = isSavolWorkspace && isMobileSearchViewport;
   const searchPlaceholder = isMobileSearchViewport
     ? locale === "de"
       ? "Seite oder Dienst suchen..."
@@ -701,7 +704,7 @@ export default function CommandPalette() {
     }
 
     const previousOverflow = document.body.style.overflow;
-    if (!isMobileSearchViewport) document.body.style.overflow = "hidden";
+    if (!isMobileSearchViewport || fullScreenSavolSearch) document.body.style.overflow = "hidden";
 
     const focusTimer = window.setTimeout(() => {
       inputRef.current?.focus();
@@ -711,7 +714,7 @@ export default function CommandPalette() {
       window.clearTimeout(focusTimer);
       document.body.style.overflow = previousOverflow;
     };
-  }, [isOpen, isMobileSearchViewport]);
+  }, [isOpen, isMobileSearchViewport, fullScreenSavolSearch]);
 
   useEffect(() => {
     const activeElement =
@@ -809,7 +812,7 @@ export default function CommandPalette() {
                   spellCheck={false}
                   className="h-10 w-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] text-zinc-950 outline-none ring-0 shadow-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500 [&::-webkit-search-cancel-button]:hidden"
                   aria-label={t("accessibility.searchInput")}
-                  aria-controls={!isMobileSearchViewport || hasQuery ? "command-palette-results" : undefined}
+                  aria-controls={!isMobileSearchViewport || fullScreenSavolSearch || hasQuery ? "command-palette-results" : undefined}
                   aria-activedescendant={
                     filteredCommands[selectedIndex]
                       ? `command-${filteredCommands[selectedIndex].id}`
@@ -822,9 +825,9 @@ export default function CommandPalette() {
       )}
       {createPortal(
     <AnimatePresence>
-      {isOpen && (!isMobileSearchViewport || hasQuery) && (
+      {isOpen && (!isMobileSearchViewport || fullScreenSavolSearch || hasQuery) && (
         <motion.div
-          className={`fixed inset-x-0 z-40 flex items-start justify-center px-3 sm:px-6 ${isMobileSearchViewport ? "pointer-events-none" : "bottom-0"}`}
+          className={`fixed inset-x-0 z-40 flex items-start justify-center px-3 sm:px-6 ${fullScreenSavolSearch ? "bottom-0 bg-white dark:bg-[#191d23] !px-0" : isMobileSearchViewport ? "pointer-events-none" : "bottom-0"}`}
           style={{ top: headerBottom }}
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -847,7 +850,7 @@ export default function CommandPalette() {
             role="dialog"
             aria-modal="false"
             aria-labelledby="command-palette-title"
-            className="pointer-events-auto relative flex w-full max-w-[1440px] min-h-0 max-h-[min(65dvh,650px)] flex-col overflow-hidden rounded-b-xl border border-t-0 border-zinc-200 bg-white shadow-xl dark:border-[#292e36] dark:bg-[#191c21] max-md:max-h-[min(45dvh,360px)]"
+            className={`pointer-events-auto relative flex w-full max-w-[1440px] min-h-0 flex-col overflow-hidden border-zinc-200 bg-white dark:border-[#292e36] dark:bg-[#191c21] ${fullScreenSavolSearch ? "h-full border-0 rounded-none" : "max-h-[min(65dvh,650px)] rounded-b-xl border border-t-0 shadow-xl max-md:max-h-[min(45dvh,360px)]"}`}
             initial={
               prefersReducedMotion
                 ? false

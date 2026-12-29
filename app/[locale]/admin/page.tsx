@@ -68,7 +68,7 @@ const copy = {
       "PayPal va Taps orqali kelgan real contributionlarni, public ko‘rinishni va transaction holatini boshqaring.",
     supportAction: "Supportni boshqarish",
 
-    savolTitle: "Savol moderatsiyasi",
+    savolTitle: "Community moderatsiyasi",
     savolDescription: "Foydalanuvchilar yuborgan savol va javob shikoyatlarini tekshiring, kontentni yashiring, olib tashlang yoki tiklang.",
     savolAction: "Shikoyatlarni ko‘rish",
 
@@ -138,7 +138,7 @@ const copy = {
       "Verwalten Sie reale PayPal- und Taps-Beiträge, öffentliche Sichtbarkeit und Transaktionsstatus.",
     supportAction: "Unterstützung verwalten",
 
-    savolTitle: "Savol-Moderation",
+    savolTitle: "Community-Moderation",
     savolDescription: "Prüfen Sie Meldungen zu Fragen und Antworten und blenden, entfernen oder veröffentlichen Sie Inhalte wieder.",
     savolAction: "Meldungen prüfen",
 

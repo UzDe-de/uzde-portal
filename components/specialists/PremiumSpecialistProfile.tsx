@@ -203,7 +203,6 @@ export default async function PremiumSpecialistProfile({ specialist, locale, lab
             <picture className={creativeHero?.desktop ? styles.panorama : styles.portraitFallback}>
               {creativeHero?.desktop && (creativeHero.mobile || specialist.avatarUrl) && <source media="(max-width: 767px)" srcSet={creativeHero.mobile || specialist.avatarUrl} />}
               {/* Existing avatar URLs may be external; preserve their current loading behavior. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={creativeHero?.desktop || specialist.avatarUrl} alt={specialist.name} fetchPriority="high" />
             </picture>
             {specialist.avatarCredit && <figcaption>{labels.imageCredit}: {specialist.avatarSourceUrl ? <a href={specialist.avatarSourceUrl} rel="noopener noreferrer" target="_blank">{specialist.avatarCredit}</a> : specialist.avatarCredit}</figcaption>}

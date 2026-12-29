@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 export default async function MarketHomeEntry() {
   const de = (await getLocale()) === "de";
   const entries = [
-    { href: "/savol", title: de ? "Fragen & Antworten" : "Savol-javob", description: de ? "Fragen stellen und Antworten finden" : "Savol bering va javob toping" },
+    { href: "/community", title: "Community", description: de ? "Fragen stellen und Erfahrungen teilen" : "Savol bering va tajribangizni ulaşing" },
     { href: "/market", title: de ? "Marktplatz" : "Market", description: de ? "Anzeigen entdecken und aufgeben" : "E’lonlarni köring va joylaştiring" },
     { href: "/travel", title: de ? "Reisen" : "Sayohat", description: de ? "Reisen und Reisebegleitung entdecken" : "Safarlar va hamrohlarni toping" },
     { href: "/places", title: de ? "Unternehmen & Organisationen" : "Biznes va taşkilotlar", description: de ? "Restaurants, Praxen, Geschäfte und Dienstleistungen" : "Restoranlar, klinikalar, dökonlar va xizmatlar" },

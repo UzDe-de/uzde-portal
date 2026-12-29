@@ -2,12 +2,12 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ImagePlus, Paperclip, X } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
 
 import {
   createQuestionAction,
   type CreateQuestionState,
-} from "@/app/savol/new/actions";
+} from "@/app/community/new/actions";
+import { savolCategoryLabel } from "@/lib/savol/savol-catalog";
 import type { QuestionCategory } from "@/types/savol";
 
 const initialState: CreateQuestionState = {
@@ -25,7 +25,6 @@ const maxBytes = 5 * 1024 * 1024;
 type SelectedFile = { file: File; preview?: string };
 
 export default function CreateQuestionForm({ locale, categories }: Props) {
-  const router = useRouter();
   const imageInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const queuedRef = useRef<SelectedFile[]>([]);
@@ -54,6 +53,15 @@ export default function CreateQuestionForm({ locale, categories }: Props) {
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        const draft = sessionStorage.getItem("uzde:savol:question-draft");
+        if (draft) setBody(current => current || draft);
+      } catch { /* Storage is optional. */ }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const [state, formAction, pending] = useActionState(
     createQuestionAction,
@@ -63,9 +71,11 @@ export default function CreateQuestionForm({ locale, categories }: Props) {
   useEffect(() => {
     if (!state.created || handled.current === state.created.id) return;
     handled.current = state.created.id;
+    try { sessionStorage.removeItem("uzde:savol:question-draft"); } catch { /* Storage is optional. */ }
     const { id: questionId, slug } = state.created;
     const selected = [...queuedRef.current];
-    if (!selected.length) { router.push(`/savol/${slug}`); return; }
+    // The canonical detail route must not be intercepted over the ask form.
+    if (!selected.length) { window.location.assign(`/${locale}/community/${encodeURIComponent(slug)}`); return; }
     let active = true;
     async function uploadAll() {
       setUploading(true);
@@ -92,12 +102,12 @@ export default function CreateQuestionForm({ locale, categories }: Props) {
         setUploadMessage(`${locale === "de" ? "Frage veröffentlicht, aber Dateien konnten nicht hochgeladen werden" : "Savol e’lon qilindi, ammo fayllar yuklanmadi"}: ${failed.join(", ")}`);
       } else {
         selected.forEach(item => { if (item.preview) URL.revokeObjectURL(item.preview); });
-        router.push(`/savol/${slug}`);
+        window.location.assign(`/${locale}/community/${encodeURIComponent(slug)}`);
       }
     }
     void uploadAll();
     return () => { active = false; };
-  }, [state.created, router, locale]);
+  }, [state.created, locale]);
 
   const copy =
     locale === "de"
@@ -137,7 +147,7 @@ export default function CreateQuestionForm({ locale, categories }: Props) {
 
   return (
     <form action={formAction} className="space-y-5">
-      {uploadMessage && <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">{uploadMessage}{state.created && <a className="ml-2 underline" href={`/${locale}/savol/${state.created.slug}`}>{locale === "de" ? "Frage öffnen" : "Savolni ochish"}</a>}</p>}
+      {uploadMessage && <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">{uploadMessage}{state.created && <a className="ml-2 underline" href={`/${locale}/community/${state.created.slug}`}>{locale === "de" ? "Frage öffnen" : "Savolni ochish"}</a>}</p>}
       <input type="hidden" name="locale" value={locale} />
 
       {state.error ? (
@@ -170,7 +180,7 @@ export default function CreateQuestionForm({ locale, categories }: Props) {
           </option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
-              {locale === "de" ? category.labelDe : category.labelUz}
+              {savolCategoryLabel(category, locale === "de")}
             </option>
           ))}
         </select>
@@ -211,7 +221,10 @@ export default function CreateQuestionForm({ locale, categories }: Props) {
           id="savol-body"
           name="body"
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={(event) => {
+            setBody(event.target.value);
+            try { sessionStorage.setItem("uzde:savol:question-draft", event.target.value); } catch { /* Storage is optional. */ }
+          }}
           minLength={20}
           maxLength={10000}
           required
