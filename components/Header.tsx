@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ChevronRight, Heart, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 
 import { useLocale, useTranslations } from "next-intl";
 
@@ -28,6 +28,9 @@ import { Link, usePathname } from "../i18n/navigation";
 import LanguageSwitcher from "./LanguageSwitcher";
 import HeaderAccountMenu from "./account/HeaderAccountMenu";
 import BrandName from "./ui/BrandName";
+import NavigationFreshnessBadge from "./navigation/NavigationFreshnessBadge";
+import freshnessStyles from "./navigation/NavigationFreshnessBadge.module.css";
+import MobileNavigationMenu from "./navigation/MobileNavigationMenu";
 
 
 type NavigationItem = {
@@ -55,71 +58,6 @@ type HeaderAuthState =
   | "guest"
   | "user"
   | "admin";
-
-function SocialTelegramIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path d="M21.7 3.3a1.5 1.5 0 0 0-1.55-.23L3.2 9.6a1.55 1.55 0 0 0 .06 2.91l4.09 1.34 1.58 4.87a1.55 1.55 0 0 0 2.65.55l2.3-2.54 4.25 3.12a1.55 1.55 0 0 0 2.43-.95l2.03-14.12a1.5 1.5 0 0 0-.89-1.48ZM9.67 13.1l7.86-5.34-6.55 6.37-.73 2.78-.58-3.81Z" />
-    </svg>
-  );
-}
-
-function InstagramIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <rect
-        x="3.5"
-        y="3.5"
-        width="17"
-        height="17"
-        rx="5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r="4"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" />
-    </svg>
-  );
-}
-
-function LinkedInIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 24 24">
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124Zm1.782 13.019H3.555V9h3.564v11.452Z"/>
-    </svg>
-  );
-}
-
-function FacebookIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path d="M13.6 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.6 1.7-1.6H17V3.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V10H8v3h2.6v8h3Z" />
-    </svg>
-  );
-}
-
-
 
 type HeaderPosition = "sticky" | "absolute" | "fixed";
 
@@ -1061,11 +999,17 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
       }
     };
     document.addEventListener("keydown", handleTab);
+    const desktopViewport = window.matchMedia("(min-width: 1024px)");
+    const handleViewportChange = () => {
+      if (desktopViewport.matches) closeMobileMenu();
+    };
+    desktopViewport.addEventListener("change", handleViewportChange);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleTab);
+      desktopViewport.removeEventListener("change", handleViewportChange);
     };
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, closeMobileMenu]);
 
   useEffect(() => {
     const controller =
@@ -1205,7 +1149,7 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
 
           className={`
 
-            mx-auto flex w-full max-w-[var(--uzde-layout-width)] min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
+            ${freshnessStyles.headerInner} mx-auto flex w-full max-w-[var(--uzde-layout-width)] min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
 
             relative items-center gap-2 px-3 min-[390px]:px-4 min-[1440px]:gap-3
 
@@ -1408,10 +1352,11 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
           <nav
 
             data-uzde-ipad-nav
+            data-freshness-visible={!isSearchOpen ? "true" : undefined}
 
             aria-label={t("accessibility.mainNavigation")}
 
-            className={`${isSearchOpen ? "hidden" : "hidden min-[1024px]:flex"} min-w-0 shrink items-center gap-1 min-[1024px]:max-[1279px]:ml-auto min-[1024px]:max-[1279px]:gap-2 min-[1280px]:justify-self-center min-[1280px]:gap-2 min-[1440px]:gap-4 min-[1600px]:gap-6 min-[1920px]:gap-7 min-[1600px]:mr-0`}
+            className={`${freshnessStyles.headerNav} ${isSearchOpen ? "hidden" : "hidden min-[1024px]:flex"} min-w-0 shrink items-center gap-1 min-[1024px]:max-[1279px]:ml-auto min-[1024px]:max-[1279px]:gap-2 min-[1280px]:justify-self-center min-[1280px]:gap-2 min-[1440px]:gap-4 min-[1600px]:gap-6 min-[1920px]:gap-7 min-[1600px]:mr-0`}
 
           >
 
@@ -1449,13 +1394,12 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
 
                   }
 
-                  className={`shrink-0 whitespace-nowrap px-0.5 py-2 text-[12px] font-medium transition-colors min-[1024px]:text-sm min-[1600px]:text-[15px] ${isActive ? "text-slate-950 dark:text-white" : "text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"} focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900 dark:focus-visible:outline-white`}
+                  className={`${freshnessStyles.headerLink} relative inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap px-0.5 py-2 text-[12px] font-medium transition-colors min-[1024px]:text-sm min-[1600px]:text-[15px] ${isActive ? "text-slate-950 dark:text-white" : "text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"} focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900 dark:focus-visible:outline-white`}
 
                 >
 
                   {item.name}
-
-
+                  <NavigationFreshnessBadge href={item.href} />
 
                 </Link>
 
@@ -1465,7 +1409,7 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
 
           </nav>
 
-          <div data-uzde-desktop-actions className={`ml-auto hidden min-w-0 items-center gap-3 min-[1024px]:max-[1279px]:ml-2 min-[1280px]:col-start-3 min-[1280px]:justify-self-end min-[1280px]:w-full min-[1024px]:flex min-[1600px]:gap-3 ${isSearchOpen ? "flex-1" : "shrink"}`}>
+          <div data-uzde-desktop-actions className={`${freshnessStyles.headerActions} ml-auto hidden min-w-0 items-center gap-3 min-[1024px]:max-[1279px]:ml-2 min-[1280px]:col-start-3 min-[1280px]:justify-self-end min-[1280px]:w-full min-[1024px]:flex min-[1600px]:gap-3 ${isSearchOpen ? "flex-1" : "shrink"}`}>
 
             {isSearchOpen ? (
               <div data-uzde-search-slot="desktop" className="flex h-10 min-w-0 flex-1 items-center" />
@@ -1636,127 +1580,18 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
       </div>
 
       {isMobileMenuOpen && (
-
-        <div data-uzde-mobile-overlay className="fixed inset-0 z-40 min-[1024px]:hidden">
-
-          <button
-
-            type="button"
-
-            onClick={closeMobileMenu}
-
-            aria-label={t("accessibility.closeMobileMenu")}
-
-            className="absolute inset-0 bg-slate-950/25"
-
-          />
-
-          <div
-
-            id="mobile-navigation"
-            ref={mobileMenuRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("mobile.navigationTitle")}
-
-            className={`
-
-              absolute inset-x-0
-
-              overflow-y-auto
-
-              border-b border-slate-200
-
-              bg-white
-
-              transition-[top,max-height] duration-300
-
-              dark:border-slate-800
-
-              dark:bg-slate-950
-
-              ${
-
-                isScrolled
-
-                  ? (showRebrandingBanner ? "top-[100px] max-h-[calc(100dvh-100px)] max-[1023px]:!top-[88px] max-[1023px]:!max-h-[calc(100dvh-88px)]" : "top-16 max-h-[calc(100dvh-4rem)] max-[1023px]:!top-14 max-[1023px]:!max-h-[calc(100dvh-3.5rem)]")
-
-                  : (showRebrandingBanner ? "top-[116px] max-h-[calc(100dvh-116px)] max-[1023px]:!top-[88px] max-[1023px]:!max-h-[calc(100dvh-88px)]" : "top-20 max-h-[calc(100dvh-5rem)] max-[1023px]:!top-14 max-[1023px]:!max-h-[calc(100dvh-3.5rem)]")
-
-              }
-
-            `}
-
-          >
-
-            <div className="mx-auto w-full max-w-2xl min-w-0 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">{t("mobile.navigationTitle")}</p>
-              <nav aria-label={t("mobile.navigationTitle")} className="-mx-4 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800 sm:-mx-6">
-                {navigation.map((item) => {
-                  const isActive = isActiveRoute(item.href);
-                  return (
-                    <Link key={item.href} href={item.href} onClick={(event) => handleNavigationClick(event, item.href)} aria-current={isActive ? "page" : undefined} className={`flex min-h-[50px] items-center justify-between gap-3 px-4 py-2 text-[15px] font-medium leading-[1.4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 ${isActive ? "text-zinc-950 dark:text-white" : "text-zinc-800 hover:text-zinc-950 dark:text-zinc-100 dark:hover:text-white"}`}>
-                      <span>{item.name}</span>
-                      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
-                    </Link>
-                  );
-                })}
-              </nav>
-              <section aria-label={locale === "de" ? "UzDe Plattformen" : "UzDe platformalari"} className="mt-5 min-w-0">
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">{locale === "de" ? "UzDe Plattformen" : "UzDe platformalari"}</p>
-                <div className="grid w-full min-w-0 grid-cols-4 gap-1 rounded-[10px] bg-[#202020] p-[6px]" role="group" aria-label={locale === "de" ? "UzDe Plattformen" : "UzDe platformalari"}>
-                  {([
-                    { href: "/safar", short: locale === "de" ? "Reisen" : "Safar", full: locale === "de" ? "UzDe Reisen" : "UzDe Safar" },
-                    { href: "/community", short: "Community", full: "UzDe. Community" },
-                    { href: "/market", short: "Market", full: t("navigation.market") },
-                    { href: "/places", short: locale === "de" ? "Business" : "Biznes", full: t("navigation.places") },
-                  ] as const).map(({ href, short, full }) => (
-                    <Link key={href} href={href} onClick={closeMobileMenu} aria-label={full} title={full} className={`flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-[6px] border border-[#454545] bg-[#303030] px-0.5 text-center font-medium leading-[1.4] !text-white transition-colors hover:bg-[#414141] active:bg-[#505050] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${href === "/community" ? "text-[10px] min-[400px]:text-xs" : "text-xs"}`} style={{ color: "#FFFFFF" }}>
-                      {short}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-              <section aria-label={locale === "de" ? "Einstellungen" : "Sozlamalar"} className="mt-4 border-t border-zinc-200 pt-2 dark:border-zinc-800">
-                <div className="flex min-w-0 items-center justify-between gap-2 border-b border-zinc-200 py-1 dark:border-zinc-800">
-                  <div className="flex min-w-0 items-center gap-1 text-[13px] text-zinc-900 dark:text-white">
-                    <span>{locale === "de" ? "Sprache:" : "Til:"}</span>
-                    <LanguageSwitcher variant="compact" onLocaleChange={closeMobileMenu} />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1 text-[13px] text-zinc-900 dark:text-white">
-                    <span>{locale === "de" ? "Modus:" : "Rejim:"}</span>
-                    <button type="button" onClick={toggleTheme} aria-label={isDarkMode ? t("actions.lightMode") : t("actions.darkMode")} className="flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-white">
-                      {isDarkMode ? <SunIcon /> : <MoonIcon />}
-                    </button>
-                  </div>
-                </div>
-              </section>
-              <nav aria-label={locale === "de" ? "Soziale Netzwerke" : "Ijtimoiy tarmoqlar"} className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-                {([
-                  { href: "https://t.me/UzDe_de", label: "Telegram", icon: SocialTelegramIcon },
-                  { href: "https://www.instagram.com/uzde_de", label: "Instagram", icon: InstagramIcon },
-                  { href: "https://www.facebook.com/uzde.dee", label: "Facebook", icon: FacebookIcon },
-                  { href: "https://www.linkedin.com/company/uzde", label: "LinkedIn", icon: LinkedInIcon },
-                ] as const).map(({ href, label, icon: SocialIcon }) => (
-                  <a key={href} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-800 transition-colors hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-100 dark:hover:text-emerald-400">
-                    <SocialIcon aria-hidden="true" className="h-5 w-5" />
-                  </a>
-                ))}
-                <Link
-                  href="/support"
-                  onClick={closeMobileMenu}
-                  aria-label={locale === "de" ? "UzDe unterstützen" : "Qöllab-quvvatlaş"}
-                  title={locale === "de" ? "UzDe unterstützen" : "Qöllab-quvvatlaş"}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-800 transition-colors hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-100 dark:hover:text-emerald-400"
-                >
-                  <Heart aria-hidden="true" className="h-5 w-5" />
-                </Link>
-              </nav>
-            </div>
-          </div>
-
-        </div>
-
+        <MobileNavigationMenu
+          navigation={navigation}
+          locale={locale}
+          menuRef={mobileMenuRef}
+          isActiveRoute={isActiveRoute}
+          onNavigate={handleNavigationClick}
+          onClose={closeMobileMenu}
+          showRebrandingBanner={showRebrandingBanner}
+          isDarkMode={isDarkMode}
+          onToggleTheme={toggleTheme}
+          themeIcon={isDarkMode ? <SunIcon /> : <MoonIcon />}
+        />
       )}
 
     </>

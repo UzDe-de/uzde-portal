@@ -15,6 +15,7 @@ const socialLinks = [
   { name: "Instagram", url: "https://www.instagram.com/uzde_de" },
   { name: "Facebook", url: "https://www.facebook.com/uzde.dee" },
   { name: "LinkedIn", url: "https://www.linkedin.com/company/uzde" },
+  { name: "YouTube", url: "https://www.youtube.com/@UzDe-de" },
 ] as const;
 
 export default async function Footer({ variant = "default", continuous = false }: FooterProps = {}) {

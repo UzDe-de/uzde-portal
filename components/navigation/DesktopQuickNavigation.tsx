@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "../../i18n/navigation";
+import NavigationFreshnessBadge from "./NavigationFreshnessBadge";
 
 export default function DesktopQuickNavigation() {
   const t = useTranslations("DesktopQuickNavigation");
@@ -48,9 +49,10 @@ export default function DesktopQuickNavigation() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`${baseClass} ${active ? activeClass : inactiveClass}`}
+              className={`relative gap-[5px] ${baseClass} ${active ? activeClass : inactiveClass}`}
             >
               {label}
+              <NavigationFreshnessBadge href={href} />
             </Link>
           );
         })}
