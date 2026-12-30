@@ -14,7 +14,8 @@ export type GuideCategoryIcon =
   | "recognition"
   | "transport"
   | "integration"
-  | "housing";
+  | "housing"
+  | "luggage";
 
 export type GuideCategoryStatus =
   | "available"
@@ -82,7 +83,7 @@ export type GuideSource = Readonly<{
   title: string;
   organization: string;
   url: string;
-  language: "de" | "en";
+  language: "de" | "en" | "uz";
 }>;
 
 export type LocalizedGuideArticle = Readonly<{
@@ -126,6 +127,9 @@ export type GuideArticle = Readonly<{
   title: string;
   excerpt: string;
   intro: string;
+  body?: string;
+  imageUrl?: string;
+  imageAlt?: string;
   status: GuideArticleStatus;
   featured?: boolean;
   lastReviewedAt: string;

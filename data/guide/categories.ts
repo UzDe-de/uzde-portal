@@ -180,6 +180,18 @@ export const localizedGuideCategories: ReadonlyArray<LocalizedGuideCategory> = [
     articleCount: 0,
     status: "coming-soon",
   },
+  {
+    id: "travel-customs",
+    slug: "travel-and-customs",
+    icon: "luggage",
+    title: { uz: "Sayohat va bojxona", de: "Reisen & Zoll" },
+    description: {
+      uz: "Bagaj, bojxona qoidalari, oziq-ovqat, sovğalar, dori vositalari va sayohatga tayyorgarlik böyiça amaliy qöllanmalar.",
+      de: "Praktische Ratgeber zu Gepäck, Zollbestimmungen, Lebensmitteln, Geschenken, Medikamenten und Reisevorbereitung.",
+    },
+    articleCount: 0,
+    status: "coming-soon",
+  },
 ];
 
 

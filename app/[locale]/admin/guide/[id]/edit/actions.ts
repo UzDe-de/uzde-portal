@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { readGuideEditorial } from "@/lib/guide/sanitize-editorial";
 import { getLocale } from "next-intl/server";
 
 import { redirect } from "@/i18n/navigation";
@@ -222,7 +223,7 @@ function parseSources(
         parts.length !== 4
       ) {
         throw new Error(
-          `Source ${index + 1}: use "title | organization | url | de/en" format.`,
+          `Source ${index + 1}: use "title | organization | url | de/en/uz" format.`,
         );
       }
 
@@ -239,7 +240,8 @@ function parseSources(
         !url ||
         (
           language !== "de" &&
-          language !== "en"
+          language !== "en" &&
+          language !== "uz"
         )
       ) {
         throw new Error(
@@ -742,7 +744,15 @@ export async function updateGuideArticleAction(
     };
   }
 
+  let editorial: ReturnType<typeof readGuideEditorial>;
+  try {
+    editorial = readGuideEditorial(formData);
+  } catch {
+    return { error: appLocale === "de" ? "Artikeltext ist zu lang oder die Bildbeschreibung ist unvollständig." : "Maqola matni juda uzun yoki rasm tavsifi töliq emas." };
+  }
+
   const input: AdminGuideArticleInput = {
+    ...editorial,
     slug,
     categorySlug,
 
@@ -831,8 +841,7 @@ export async function updateGuideArticleAction(
   );
 
   return redirect({
-    href:
-      "/admin/guide",
+    href: `/admin/guide?category=${categorySlug}`,
     locale:
       appLocale,
   });

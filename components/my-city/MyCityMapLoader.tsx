@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "@/components/account/AccountEditorial.module.css";
 
 type Props = {
   cityName: string;
@@ -46,8 +47,8 @@ export default function MyCityMapLoader({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-      <div className="relative h-[220px] bg-slate-100 dark:bg-slate-800 sm:h-[260px]">
+    <div className={styles.mapShell}>
+      <div className={styles.mapViewport}>
         {status !== "error" && (
           <iframe
             key={`${locationQuery}-${attempt}`}
@@ -68,17 +69,17 @@ export default function MyCityMapLoader({
         )}
         {status === "error" && (
           <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center text-sm text-slate-700 dark:text-slate-200">
-            <p>{isGerman ? "Die Karte konnte nicht geladen werden." : "Xaritani yuklab bo‘lmadi."}</p>
+            <p>{isGerman ? "Die Karte konnte nicht geladen werden." : "Xaritani yuklab bölmadi."}</p>
             <button type="button" onClick={retry} className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
-              {isGerman ? "Erneut versuchen" : "Qayta urinish"}
+              {isGerman ? "Erneut versuchen" : "Qayta uriniş"}
             </button>
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
-        <span>{isGerman ? "Stadtkarte" : "Shahringiz xaritasi"}</span>
+      <div className={styles.mapFooter}>
+        <span>{isGerman ? "Stadtkarte" : "Şahringiz xaritasi"}</span>
         <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-          {isGerman ? "In Google Maps öffnen ↗" : "Google Maps’da ochish ↗"}
+          {isGerman ? "In Google Maps öffnen ↗" : "Google Maps’da oçiş ↗"}
         </a>
       </div>
     </div>

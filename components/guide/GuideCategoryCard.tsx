@@ -11,6 +11,7 @@ import {
   House,
   Landmark,
   Languages,
+  Luggage,
   MailPlus,
   PlaneLanding,
   UsersRound,
@@ -51,6 +52,7 @@ const CATEGORY_ICONS: Readonly<
   transport: CarFront,
   housing: House,
   integration: Handshake,
+  luggage: Luggage,
 };
 
 function CategoryIcon({ type }: IconProps) {

@@ -1,5 +1,7 @@
 import { cache } from "react";
 
+import { guideBodyPlainText } from "./sanitize-editorial";
+import { isGuideImagePath } from "./editorial";
 import { getDb } from "@/lib/db";
 import type {
   GuideArticle,
@@ -22,7 +24,8 @@ export type PublicGuideCategorySlug =
   | "recognition"
   | "transport-and-driving"
   | "housing-and-living"
-  | "integration";
+  | "integration"
+  | "travel-and-customs";
 
 type GuideArticleRow = {
   id: string;
@@ -39,6 +42,11 @@ type GuideArticleRow = {
 
   intro_uz: string;
   intro_de: string;
+  body_uz: string | null;
+  body_de: string | null;
+  image_url: string | null;
+  image_alt_uz: string | null;
+  image_alt_de: string | null;
 
   reading_time_uz: string;
   reading_time_de: string;
@@ -92,6 +100,7 @@ const categorySlugs:
     "transport-and-driving",
     "housing-and-living",
     "integration",
+    "travel-and-customs",
   ];
 
 const sectionKeys:
@@ -339,7 +348,8 @@ function parseSources(
         typeof item.url !== "string" ||
         (
           item.language !== "de" &&
-          item.language !== "en"
+          item.language !== "en" &&
+          item.language !== "uz"
         )
       ) {
         return [];
@@ -404,6 +414,9 @@ function toGuideArticle(
       isGerman
         ? row.intro_de
         : row.intro_uz,
+    body: (isGerman ? row.body_de : row.body_uz) ?? undefined,
+    imageUrl: row.image_url && isGuideImagePath(row.image_url) ? row.image_url : undefined,
+    imageAlt: (isGerman ? row.image_alt_de : row.image_alt_uz) ?? undefined,
 
     status:
       "published",
@@ -483,6 +496,7 @@ const publishedGuideSelect = `
 
     intro_uz,
     intro_de,
+    body_uz, body_de, image_url, image_alt_uz, image_alt_de,
 
     reading_time_uz,
     reading_time_de,
@@ -892,7 +906,7 @@ function normalizeKnowledgeSearchTerms(value: string): string[] {
 function scoreGuideArticleForQuestion(article: GuideArticle, terms: ReadonlyArray<string>): number {
   const title = article.title.toLocaleLowerCase("de-DE");
   const excerpt = article.excerpt.toLocaleLowerCase("de-DE");
-  const intro = article.intro.toLocaleLowerCase("de-DE");
+  const intro = (article.intro + " " + guideBodyPlainText(article.body ?? "")).toLocaleLowerCase("de-DE");
 
   return terms.reduce((score, term) => {
     if (title.includes(term)) return score + 6;

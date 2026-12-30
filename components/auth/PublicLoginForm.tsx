@@ -49,17 +49,17 @@ export default function PublicLoginForm({
           password: "Passwort",
           submit: "Anmelden",
           pending: "Anmeldung läuft…",
-          google: "Mit Google anmelden",
-          googleHint: "Neu hier? Erstellen Sie zuerst ein Konto, um Google zu verbinden.",
+          google: "Mit Google fortfahren",
+          googleHint: "Anmelden oder ein neues UzDe-Konto mit Google erstellen.",
           or: "oder",
         }
       : {
           email: "E-mail",
           password: "Parol",
-          submit: "Kirish",
+          submit: "Kiriş",
           pending: "Kirilmoqda…",
-          google: "Google orqali kirish",
-          googleHint: "Yangi foydalanuvchimisiz? Google bilan hisob yaratish uchun avval ro‘yxatdan o‘ting.",
+          google: "Google orqali davom etiş",
+          googleHint: "Mavjud hisobingizga kiring yoki Google orqali yangi hisob yarating.",
           or: "yoki",
         };
 

@@ -6,6 +6,7 @@ import { verifyOneTap } from "@/lib/auth/google-one-tap";
 import { verifyAdminCredentials } from "@/lib/auth/admin-repository";
 import { consumeGoogleAuthIntent, PRIVACY_VERSION } from "@/lib/auth/google-auth-intent";
 import { resolveGoogleAuthUser } from "@/lib/auth/google-auth-repository";
+import { beginGoogleRegistration, confirmPendingGoogleRegistration } from "@/lib/auth/google-registration";
 import { verifyPublicUserCredentials } from "@/lib/auth/public-user-repository";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -51,6 +52,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return verifyOneTap(credentials.credential, credentials.locale);
       },
     })] : []),
+    ...(googleClientId ? [Credentials({
+      id: "google-registration",
+      name: "Google registration confirmation",
+      credentials: { registrationId: {}, privacyAccepted: {} },
+      async authorize(credentials) {
+        return confirmPendingGoogleRegistration(credentials.registrationId, credentials.privacyAccepted);
+      },
+    })] : []),
     ...(googleClientId && googleClientSecret
       ? [
           Google({
@@ -76,7 +85,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       const intent = await consumeGoogleAuthIntent();
       const locale = intent?.locale === "de" ? "de" : "uz";
-      const emailVerified = Boolean((profile as { email_verified?: boolean } | undefined)?.email_verified);
+      const emailVerified = (profile as { email_verified?: boolean } | undefined)?.email_verified === true;
       const email = typeof user.email === "string" ? user.email.trim() : "";
 
       if (!email || !emailVerified || !account.providerAccountId) {
@@ -94,8 +103,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       });
 
       if (!result.ok) {
-        if (intent?.mode === "register" || result.reason === "not_linked") {
-          return `/${locale}/id/register?oauthError=${result.reason}`;
+        if (result.reason === "registration_required" && intent) {
+          const started = await beginGoogleRegistration({
+            providerAccountId: account.providerAccountId,
+            email,
+            displayName: user.name ?? null,
+            locale,
+          });
+          return started
+            ? `/${locale}/id/google/confirm`
+            : `/${locale}/id/login?oauthError=registration_failed`;
         }
         return `/${locale}/id/login?oauthError=${result.reason}`;
       }

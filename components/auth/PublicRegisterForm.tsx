@@ -55,12 +55,6 @@ export default function PublicRegisterForm({
   ] =
     useTransition();
 
-  const [
-    googlePrivacyError,
-    setGooglePrivacyError,
-  ] =
-    useState<string | null>(null);
-
   const copy =
     locale === "de"
       ? {
@@ -81,14 +75,12 @@ export default function PublicRegisterForm({
           pending:
             "Konto wird erstellt…",
           google:
-            "Mit Google registrieren",
+            "Mit Google fortfahren",
           googlePending:
             "Google wird geöffnet…",
           privacyBefore: "Ich habe die ",
           privacyLink: "Datenschutzerklärung",
           privacyAfter: " gelesen und stimme ihr zu.",
-          privacyRequired:
-            "Bitte lesen und bestätigen Sie die Datenschutzerklärung, bevor Sie mit Google fortfahren.",
           or:
             "oder",
         }
@@ -106,18 +98,16 @@ export default function PublicRegisterForm({
           passwordHint:
             "Kamida 8 ta belgi.",
           submit:
-            "Hisob yaratish",
+            "Hisob yaratiş",
           pending:
             "Hisob yaratilmoqda…",
           google:
-            "Google orqali ro‘yxatdan o‘tish",
+            "Google orqali davom etiş",
           googlePending:
-            "Google ochilmoqda…",
+            "Google oçilmoqda…",
           privacyBefore: "",
           privacyLink: "Maxfiylik siyosati",
-          privacyAfter: " bilan tanishdim va roziman.",
-          privacyRequired:
-            "Google orqali davom etishdan oldin Maxfiylik siyosatini o‘qib, tanishganingizni tasdiqlang.",
+          privacyAfter: " bilan tanişdim va roziman.",
           or:
             "yoki",
         };
@@ -133,24 +123,15 @@ export default function PublicRegisterForm({
       return;
     }
 
-    const formData =
-      new FormData(form);
-
-    if (
-      formData.get("privacyAccepted") !== "on"
-    ) {
-      setGooglePrivacyError(
-        copy.privacyRequired,
-      );
-      return;
+    const formData = new FormData();
+    formData.set("locale", locale);
+    const privacy = form.elements.namedItem("privacyAccepted");
+    if (privacy instanceof HTMLInputElement && privacy.checked) {
+      formData.set("privacyAccepted", "on");
     }
 
-    setGooglePrivacyError(null);
-
     startGoogleTransition(() => {
-      void googleRegisterAction(
-        formData,
-      );
+      void googleRegisterAction(formData);
     });
   }
 
@@ -182,11 +163,6 @@ export default function PublicRegisterForm({
             type="checkbox"
             required
             defaultChecked={state.values.privacyAccepted}
-            onChange={() => {
-              if (googlePrivacyError) {
-                setGooglePrivacyError(null);
-              }
-            }}
             className="h-5 w-5 shrink-0 cursor-pointer accent-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
           />
           <span className="min-w-0 flex-1">
@@ -205,16 +181,6 @@ export default function PublicRegisterForm({
           </span>
         </div>
       </section>
-
-      {googlePrivacyError && (
-        <p
-          role="alert"
-          aria-live="polite"
-          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200"
-        >
-          {googlePrivacyError}
-        </p>
-      )}
 
       <button
         type="button"

@@ -1,7 +1,7 @@
 "use server";
 
 import { signIn } from "@/auth";
-import { redirect } from "@/i18n/navigation";
+import { clearPendingGoogleRegistration } from "@/lib/auth/google-registration";
 import {
   PRIVACY_VERSION,
   setGoogleAuthIntent,
@@ -278,19 +278,11 @@ export async function googleRegisterAction(
   const locale =
     getLocale(formData);
 
-  if (
-    formData.get("privacyAccepted") !== "on"
-  ) {
-    return redirect({
-      href: "/id/register?privacyError=1",
-      locale,
-    });
-  }
-
+  await clearPendingGoogleRegistration();
   await setGoogleAuthIntent({
     mode: "register",
     locale,
-    privacyAccepted: true,
+    privacyAccepted: formData.get("privacyAccepted") === "on",
   });
 
   await signIn("google", {

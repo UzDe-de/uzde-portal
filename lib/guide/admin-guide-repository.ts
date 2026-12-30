@@ -21,7 +21,8 @@ export type AdminGuideCategorySlug =
   | "recognition"
   | "transport-and-driving"
   | "housing-and-living"
-  | "integration";
+  | "integration"
+  | "travel-and-customs";
 
 export type AdminGuideArticleSummary = {
   id: string;
@@ -61,7 +62,7 @@ export type AdminGuideSource = {
   title: string;
   organization: string;
   url: string;
-  language: "de" | "en";
+  language: "de" | "en" | "uz";
 };
 
 export type AdminGuideArticle = {
@@ -79,6 +80,12 @@ export type AdminGuideArticle = {
 
   introUz: string;
   introDe: string;
+
+  bodyUz: string | null;
+  bodyDe: string | null;
+  imageUrl: string | null;
+  imageAltUz: string | null;
+  imageAltDe: string | null;
 
   readingTimeUz: string;
   readingTimeDe: string;
@@ -128,6 +135,12 @@ export type AdminGuideArticleInput = {
   introUz: string;
   introDe: string;
 
+  bodyUz: string | null;
+  bodyDe: string | null;
+  imageUrl: string | null;
+  imageAltUz: string | null;
+  imageAltDe: string | null;
+
   readingTimeUz: string;
   readingTimeDe: string;
 
@@ -176,6 +189,11 @@ type DetailRow = SummaryRow & {
 
   intro_uz: string;
   intro_de: string;
+  body_uz: string | null;
+  body_de: string | null;
+  image_url: string | null;
+  image_alt_uz: string | null;
+  image_alt_de: string | null;
 
   reading_time_uz: string;
   reading_time_de: string;
@@ -215,6 +233,7 @@ export const adminGuideCategorySlugs:
     "transport-and-driving",
     "housing-and-living",
     "integration",
+    "travel-and-customs",
   ];
 
 function normalizeStatus(
@@ -432,7 +451,8 @@ function parseSources(
         typeof item.url !== "string" ||
         (
           item.language !== "de" &&
-          item.language !== "en"
+          item.language !== "en" &&
+          item.language !== "uz"
         )
       ) {
         return [];
@@ -504,6 +524,11 @@ function toDetail(
       row.intro_uz,
     introDe:
       row.intro_de,
+    bodyUz: row.body_uz,
+    bodyDe: row.body_de,
+    imageUrl: row.image_url,
+    imageAltUz: row.image_alt_uz,
+    imageAltDe: row.image_alt_de,
 
     readingTimeUz:
       row.reading_time_uz,
@@ -608,6 +633,7 @@ export async function getAdminGuideArticleById(
           excerpt_de,
           intro_uz,
           intro_de,
+          body_uz, body_de, image_url, image_alt_uz, image_alt_de,
           reading_time_uz,
           reading_time_de,
           facts_uz,
@@ -686,7 +712,8 @@ export async function createAdminGuideArticle(
           last_reviewed_at,
 
           status,
-          featured
+          featured,
+          body_uz, body_de, image_url, image_alt_uz, image_alt_de
         )
         VALUES (
           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
@@ -694,7 +721,7 @@ export async function createAdminGuideArticle(
           $16::jsonb,$17::jsonb,$18::jsonb,$19::jsonb,
           $20::jsonb,$21,$22,
           'draft',
-          FALSE
+          FALSE, $23, $24, $25, $26, $27
         )
         RETURNING id::text
       `,
@@ -750,6 +777,7 @@ export async function createAdminGuideArticle(
         input.relatedArticleSlugs,
 
         input.lastReviewedAt,
+        input.bodyUz, input.bodyDe, input.imageUrl, input.imageAltUz, input.imageAltDe,
       ],
     );
 
@@ -805,6 +833,7 @@ export async function updateAdminGuideArticle(
           related_article_slugs = $20,
 
           last_reviewed_at = $21,
+          body_uz = $23, body_de = $24, image_url = $25, image_alt_uz = $26, image_alt_de = $27,
 
           updated_at = NOW()
         WHERE id = $22
@@ -862,6 +891,7 @@ export async function updateAdminGuideArticle(
         input.lastReviewedAt,
 
         id,
+        input.bodyUz, input.bodyDe, input.imageUrl, input.imageAltUz, input.imageAltDe,
       ],
     );
 

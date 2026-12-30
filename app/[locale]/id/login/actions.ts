@@ -8,6 +8,7 @@ import {
   signIn,
 } from "@/auth";
 import { setGoogleAuthIntent } from "@/lib/auth/google-auth-intent";
+import { clearPendingGoogleRegistration } from "@/lib/auth/google-registration";
 
 export type PublicLoginErrorField =
   | "email"
@@ -171,6 +172,7 @@ export async function googleLoginAction(
   const returnTo =
     getSafeReturnTo(formData);
 
+  await clearPendingGoogleRegistration();
   await setGoogleAuthIntent({
     mode: "login",
     locale,

@@ -7,7 +7,7 @@ type Props = Readonly<{
 }>;
 
 export default function AccountSignOutButton({ locale }: Props) {
-  const label = locale === "de" ? "Abmelden" : "Chiqish";
+  const label = locale === "de" ? "Abmelden" : "Çiqiş";
 
   return (
     <form

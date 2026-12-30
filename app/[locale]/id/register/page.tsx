@@ -22,7 +22,7 @@ export default async function VatandoshlarIdRegisterPage({ searchParams }: Reado
         privacyError: "Bitte bestätigen Sie die Datenschutzerklärung, bevor Sie fortfahren.",
         emailConflict: "Für diese E-Mail-Adresse besteht bereits eine UzDe ID. Aus Sicherheitsgründen wird sie nicht automatisch mit Google verknüpft.",
         googleUnverified: "Google konnte keine bestätigte E-Mail-Adresse bereitstellen.",
-        googleNotLinked: "Dieses Google-Konto ist noch nicht bei UzDe registriert. Bestätigen Sie die Datenschutzerklärung und wählen Sie anschließend „Mit Google registrieren“. Sie müssen die E-Mail- und Passwortfelder nicht ausfüllen.",
+        googleNotLinked: "Dieses Google-Konto kann derzeit nicht zur Anmeldung verwendet werden.",
       }
     : {
         eyebrow: "UZDE ID",
@@ -31,7 +31,7 @@ export default async function VatandoshlarIdRegisterPage({ searchParams }: Reado
         privacyError: "Davom etishdan oldin Maxfiylik siyosati bilan tanishganingizni tasdiqlang.",
         emailConflict: "Bu e-mail bilan UzDe ID mavjud. Xavfsizlik uchun u Google hisobiga avtomatik bog‘lanmaydi.",
         googleUnverified: "Google tasdiqlangan e-mail manzilini taqdim etmadi.",
-        googleNotLinked: "Bu Google hisobi hali UzDe’da ro‘yxatdan o‘tmagan. Maxfiylik siyosatiga rozilik bildiring va «Google orqali ro‘yxatdan o‘tish» tugmasini bosing. E-mail va parol maydonlarini to‘ldirish shart emas.",
+        googleNotLinked: "Bu Google hisobi orqali hozir kirib bölmaydi.",
       };
 
   const oauthMessage = query.privacyError === "1"

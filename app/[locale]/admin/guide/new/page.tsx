@@ -27,13 +27,13 @@ export async function generateMetadata(): Promise<Metadata> {
 const copy = {
   uz: {
     eyebrow:
-      "UZDE · ADMIN · GERMANIYA QO‘LLANMASI",
+      "UZDE · QÖLLANMA",
     title:
-      "Yangi Guide maqolasi yaratish",
+      "Yangi qöllanma yaratiş",
     description:
-      "Yangi maqola PostgreSQL’ga draft sifatida saqlanadi. Public Guide hozircha static source bilan ishlashda davom etadi.",
+      "Maqolani ikki tilda tayyorlang va qoralama sifatida saqlang.",
     back:
-      "Guide boshqaruviga qaytish",
+      "Qöllanmalarga qaytiş",
   },
 
   de: {
@@ -42,7 +42,7 @@ const copy = {
     title:
       "Neuen Guide-Artikel erstellen",
     description:
-      "Der neue Artikel wird als Entwurf in PostgreSQL gespeichert. Der öffentliche Guide verwendet vorerst weiterhin die statische Quelle.",
+      "Erstellen Sie den Artikel in beiden Sprachen und speichern Sie ihn als Entwurf.",
     back:
       "Zur Guide-Verwaltung",
   },
@@ -70,8 +70,8 @@ export default async function NewGuideArticlePage() {
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-slate-950 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
           <Link
             href="/admin/guide"
             className="inline-flex text-sm font-bold text-teal-700 transition hover:text-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:text-teal-400 dark:hover:text-teal-300 dark:focus-visible:ring-offset-slate-900"
@@ -79,11 +79,11 @@ export default async function NewGuideArticlePage() {
             ← {currentCopy.back}
           </Link>
 
-          <p className="mt-7 text-xs font-black uppercase tracking-[0.18em] text-teal-600 dark:text-teal-400">
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-teal-600 dark:text-teal-400">
             {currentCopy.eyebrow}
           </p>
 
-          <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
             {currentCopy.title}
           </h1>
 

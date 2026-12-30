@@ -10,7 +10,9 @@ import ViewCount from "../content-views/ViewCount";
 import GuideArticleSection from "./GuideArticleSection";
 import GuideFAQ from "./GuideFAQ";
 import GuideInfoBox from "./GuideInfoBox";
-import GuideReadingProgress from "./GuideReadingProgress";
+import GuideEditorialBody from "./GuideEditorialBody";
+import editorialStyles from "./GuideEditorial.module.css";
+import { guideBodyWithHeadings } from "@/lib/guide/sanitize-editorial";
 import GuideArticleNavigation from "./GuideArticleNavigation";
 import RelatedGuideArticles from "./RelatedGuideArticles";
 import OfficialSourcesAccordion from "./OfficialSourcesAccordion";
@@ -69,7 +71,6 @@ export default function GuideArticlePage({
           sourceDescription:
             "Ushbu qo‘llanma quyidagi birlamchi rasmiy manbalar asosida tayyorlandi. Ariza topshirishdan oldin amaldagi talablarni rasmiy sahifalarda qayta tekshiring.",
           openSource: "Manbani ochish",
-          readingProgress: "Maqola o‘qildi",
           disclaimerTitle: "Muhim huquqiy eslatma",
           disclaimer:
             "Bu maqola umumiy axborot beradi va individual yuridik yoki migratsion maslahat o‘rnini bosmaydi. Viza talablari, hujjatlar va idora jarayonlari shaxsiy holat hamda mas’ul vakolatxonaga qarab farq qilishi va o‘zgarishi mumkin.",
@@ -88,7 +89,6 @@ export default function GuideArticlePage({
           sourceDescription:
             "Dieser Leitfaden wurde anhand der folgenden offiziellen Primärquellen erstellt. Prüfen Sie die aktuellen Anforderungen vor einer Antragstellung erneut auf den offiziellen Seiten.",
           openSource: "Quelle öffnen",
-          readingProgress: "Artikel gelesen",
           disclaimerTitle: "Wichtiger rechtlicher Hinweis",
           disclaimer:
             "Dieser Artikel bietet allgemeine Informationen und ersetzt keine individuelle Rechts- oder Migrationsberatung. Visumvoraussetzungen, Unterlagen und behördliche Abläufe können je nach persönlicher Situation und zuständiger Stelle abweichen und sich ändern.",
@@ -172,10 +172,13 @@ export default function GuideArticlePage({
               ]
           : [];
 
+  const editorial = guideBodyWithHeadings(article.body ?? "");
+
   const tocItems: ReadonlyArray<GuideTableOfContentsItem> =
     article.slug === "housing-in-germany"
-      ? richTocItems
+      ? [...editorial.headings, ...richTocItems]
       : [
+          ...editorial.headings,
           ...richTocItems,
           ...sectionOrder.flatMap((key) => {
             const section = article.sections[key];
@@ -196,14 +199,9 @@ export default function GuideArticlePage({
 
   return (
     <main className="min-h-screen bg-[#F7FAFB] pt-20 text-slate-950 dark:bg-[#111419] dark:text-slate-200">
-      <GuideReadingProgress
-        targetId="guide-article-content"
-        label={copy.readingProgress}
-      />
-
       <article id="guide-article-content">
         <header className="relative border-b border-slate-200 bg-[#f7f7f7] text-slate-950 dark:border-slate-700 dark:bg-[#111419] dark:text-slate-100">
-          <div className="relative mx-auto w-full max-w-[var(--uzde-layout-width)] px-[clamp(16px,3.3vw,112px)] py-5 sm:py-7 lg:py-8">
+          <div className={`${editorialStyles.articleFrame} relative py-5 sm:py-7 lg:py-8`}>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
               <Link
                 href={`/guide/${category.slug}`}
@@ -271,19 +269,24 @@ export default function GuideArticlePage({
           </div>
         </header>
 
-        <div className="mx-auto w-full max-w-[var(--uzde-layout-width)] px-[clamp(16px,3.3vw,112px)] py-6 sm:py-8 lg:py-9">
-          <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] xl:gap-8">
+        <div className={`${editorialStyles.articleFrame} py-6 sm:py-8 lg:py-9`}>
+          {article.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- Optimized, immutable Guide WebP served by the image API.
+            <img src={article.imageUrl} alt={article.imageAlt ?? article.title} className={`${editorialStyles.articleCover} mb-6 sm:mb-8`} decoding="async" fetchPriority="high" />
+          )}
+
+          <div className={`grid gap-5 ${tocItems.length > 0 ? "lg:grid-cols-[13rem_minmax(0,1fr)] xl:gap-8" : "grid-cols-1"}`}>
             <GuideTableOfContents
               items={tocItems}
               locale={locale}
             />
 
-            <div className="min-w-0 w-full max-w-[880px]">
+            <div className={`min-w-0 w-full ${tocItems.length === 0 ? "mx-auto max-w-[var(--guide-reading-width)]" : ""}`}>
               <p className="max-w-[75ch] text-base leading-7 text-slate-700 sm:text-lg sm:leading-8 dark:text-slate-300">
                 <BrandedText text={article.intro} />
               </p>
 
-          <section className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-700">
+          {article.facts.length > 0 && <section className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-700">
             <h2 className="text-2xl font-bold">
               {copy.keyFacts}
             </h2>
@@ -303,7 +306,9 @@ export default function GuideArticlePage({
                 </div>
               ))}
             </dl>
-          </section>
+          </section>}
+
+          {editorial.html && <div className="mt-7"><GuideEditorialBody html={editorial.html} /></div>}
 
           <GuideRichContent
             article={article}

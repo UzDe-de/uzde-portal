@@ -11,7 +11,7 @@ export type GoogleAuthUser = Readonly<{
 
 export type GoogleAuthResult =
   | { ok: true; user: GoogleAuthUser; created: boolean }
-  | { ok: false; reason: "admin_email_conflict" | "email_conflict" | "not_linked" };
+  | { ok: false; reason: "admin_email_conflict" | "email_conflict" | "not_linked" | "registration_required" };
 
 type ResolveInput = Readonly<{
   providerAccountId: string;
@@ -21,6 +21,7 @@ type ResolveInput = Readonly<{
   allowRegistration: boolean;
   privacyAccepted: boolean;
   privacyVersion: string;
+  registrationOnly?: boolean;
 }>;
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
@@ -50,6 +51,10 @@ export async function resolveGoogleAuthUser(input: ResolveInput): Promise<Google
 
     const linkedRow = linked.rows[0];
     if (linkedRow) {
+      if (input.registrationOnly) {
+        await client.query("ROLLBACK");
+        return { ok: false, reason: "email_conflict" };
+      }
       if (linkedRow.account_status !== "active") {
         await client.query("ROLLBACK");
         return { ok: false, reason: "not_linked" };
@@ -88,7 +93,7 @@ export async function resolveGoogleAuthUser(input: ResolveInput): Promise<Google
     if (existing.rows[0]) {
       const row = existing.rows[0];
       // Both callers verify Google's identity and email before resolving a user.
-      if (!email.endsWith("@gmail.com") || row.account_status !== "active" || !row.email_verified_at) {
+      if (input.registrationOnly || !email.endsWith("@gmail.com") || row.account_status !== "active" || !row.email_verified_at) {
         await client.query("ROLLBACK");
         return { ok: false, reason: "email_conflict" };
       }
@@ -111,7 +116,7 @@ export async function resolveGoogleAuthUser(input: ResolveInput): Promise<Google
 
     if (!input.allowRegistration || !input.privacyAccepted) {
       await client.query("ROLLBACK");
-      return { ok: false, reason: "not_linked" };
+      return { ok: false, reason: "registration_required" };
     }
 
     const userResult = await client.query<{ id: string; email: string }>(

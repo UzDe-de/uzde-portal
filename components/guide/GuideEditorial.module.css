@@ -1,0 +1,69 @@
+.body {
+  min-width: 0;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.body > * + * { margin-top: 1rem; }
+.body h2, .body h3, .body h4 { font-weight: 650; letter-spacing: -.025em; line-height: 1.3; scroll-margin-top: 7rem; }
+.body h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); margin-top: 2rem; }
+.body h3 { font-size: 1.25rem; margin-top: 1.5rem; }
+.body h4 { font-size: 1.1rem; }
+.body ul, .body ol { padding-inline-start: 1.6rem; }
+.body ul { list-style: disc; }
+.body ol { list-style: decimal; }
+.body li + li { margin-top: .35rem; }
+.body a { text-decoration: underline; color: #00836c; }
+:global(.dark) .body a { color: #6dd9c2; }
+.body blockquote, .body aside { padding: .8rem 1rem; border-inline-start: 3px solid #00977f; background: color-mix(in srgb, #00a78d 8%, transparent); border-radius: 0 .65rem .65rem 0; }
+.body aside[data-kind="warning"] { background: color-mix(in srgb, #eab308 12%, transparent); border-inline-start-color: #d97706; }
+.body aside > * + *, .body blockquote > * + * { margin-top: .5rem; }
+.body img { display: block; max-width: 100%; height: auto; margin-inline: auto; border-radius: .75rem; }
+.body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; overscroll-behavior-x: contain; font-size: .94rem; }
+.body th, .body td { min-width: 9rem; padding: .7rem .8rem; border: 1px solid #d5dadb; text-align: start; vertical-align: top; }
+.body th { background: color-mix(in srgb, #00977f 8%, transparent); font-weight: 650; }
+:global(.dark) .body th, :global(.dark) .body td { border-color: #41474e; }
+.body :global(.selectedCell) { background: color-mix(in srgb, #00977f 20%, transparent); }
+.body hr { border: 0; border-top: 1px solid #d5dadb; }
+.cover { display: block; width: 100%; max-height: 520px; object-fit: cover; aspect-ratio: 16 / 9; border-radius: 1rem; }
+
+/* Public Guide article: use the platform's shared layout and editorial reading
+   widths. Centre the entire two-column composition, not only the article. */
+.articleFrame {
+  --guide-reading-width: 64rem;
+  --guide-page-gutter: clamp(16px, 3.3vw, 112px);
+  width: 100%;
+  max-width: min(
+    var(--uzde-layout-width),
+    var(--container-width),
+    calc(var(--guide-reading-width) + 15rem + var(--guide-page-gutter) + var(--guide-page-gutter))
+  );
+  margin-inline: auto;
+  padding-inline: var(--guide-page-gutter);
+}
+
+/* Cover above both columns, not confined to the reading column.
+   Keep the existing .cover class exclusively for the admin preview. */
+.articleCover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 1024px) {
+  .articleCover {
+    aspect-ratio: 12 / 5;
+    max-height: 28rem;
+  }
+}
+
+@media (min-width: 2560px) {
+  .articleFrame {
+    --guide-reading-width: 72rem;
+  }
+}

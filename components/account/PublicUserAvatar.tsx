@@ -3,11 +3,11 @@ import Image from "next/image";
 type Props = {
   name?: string | null;
   avatarUrl?: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 };
 
 function initials(name?: string | null): string {
-  const parts = (name ?? "").trim().split(/\\s+/).filter(Boolean);
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   }
@@ -19,7 +19,8 @@ export default function PublicUserAvatar({
   avatarUrl,
   size = "sm",
 }: Props) {
-  const dimensions = size === "lg" ? "h-16 w-16 text-xl" : size === "md" ? "h-12 w-12 text-sm" : "h-9 w-9 text-xs";
+  const dimensions = size === "xl" ? "size-24 text-3xl sm:size-28" : size === "lg" ? "h-16 w-16 text-xl" : size === "md" ? "h-12 w-12 text-sm" : "h-9 w-9 text-xs";
+  const pixels = size === "xl" ? 112 : size === "lg" ? 64 : size === "md" ? 48 : 36;
   return (
     <span
       aria-hidden="true"
@@ -28,8 +29,8 @@ export default function PublicUserAvatar({
       {avatarUrl ? (
         <Image
           src={avatarUrl}
-          width={size === "lg" ? 64 : size === "md" ? 48 : 36}
-          height={size === "lg" ? 64 : size === "md" ? 48 : 36}
+          width={pixels}
+          height={pixels}
           unoptimized
           alt=""
           loading="lazy"

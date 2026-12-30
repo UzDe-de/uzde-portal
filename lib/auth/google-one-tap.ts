@@ -1,7 +1,13 @@
 import { cookies } from "next/headers";
 import { OAuth2Client } from "google-auth-library";
+import { CredentialsSignin } from "next-auth";
+import { beginGoogleRegistration } from "./google-registration";
 import { resolveGoogleAuthUser } from "./google-auth-repository";
 import { PRIVACY_VERSION } from "./google-auth-intent";
+
+class GoogleRegistrationRequired extends CredentialsSignin {
+  code = "google_registration_required";
+}
 
 export const ONE_TAP_COOKIE = "uzde_one_tap_nonce";
 export async function verifyOneTap(credential: unknown, locale: unknown) {
@@ -26,6 +32,14 @@ export async function verifyOneTap(credential: unknown, locale: unknown) {
   }
   const result = await resolveGoogleAuthUser({ providerAccountId: payload.sub, email: payload.email, displayName: payload.name ?? null, preferredLocale: locale === "de" ? "de" : "uz", allowRegistration: false, privacyAccepted: false, privacyVersion: PRIVACY_VERSION });
   if (!result.ok) {
+    if (result.reason === "registration_required" && await beginGoogleRegistration({
+      providerAccountId: payload.sub,
+      email: payload.email,
+      displayName: payload.name ?? null,
+      locale: locale === "de" ? "de" : "uz",
+    })) {
+      throw new GoogleRegistrationRequired();
+    }
     console.warn("[OneTap] Account rejected:", result.reason);
     return null;
   }

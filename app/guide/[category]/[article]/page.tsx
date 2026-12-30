@@ -120,13 +120,15 @@ export async function generateMetadata({
         `/${locale}/guide/${categorySlug}/${articleSlug}`,
       siteName:
         "UzDe",
+      ...(guideArticle.imageUrl ? { images: [{ url: baseUrl + guideArticle.imageUrl, alt: guideArticle.imageAlt ?? guideArticle.title }] } : {}),
       locale:
         locale === "de"
           ? "de_DE"
           : "uz_UZ",
     },
     twitter: {
-      card: "summary",
+      card: guideArticle.imageUrl ? "summary_large_image" : "summary",
+      ...(guideArticle.imageUrl ? { images: [baseUrl + guideArticle.imageUrl] } : {}),
       title:
         guideArticle.title,
       description:
@@ -198,6 +200,7 @@ export default async function GuideArticleRoute({
       "Article",
     headline:
       article.title,
+    ...(article.imageUrl ? { image: [baseUrl + article.imageUrl] } : {}),
     description:
       article.excerpt,
     url:

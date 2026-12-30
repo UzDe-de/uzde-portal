@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import NextImage from "next/image";
 import Cropper, { type Area } from "react-easy-crop";
+import styles from "./AccountEditorial.module.css";
 import { Minus, Plus, RotateCcw, UserRound, X } from "lucide-react";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -121,7 +122,7 @@ export default function ProfileAvatarUpload({
     reader.onerror = () => {
       setMessage(de
         ? "Bild konnte nicht geöffnet werden."
-        : "Rasmni ochib bo‘lmadi.");
+        : "Rasmni oçib bölmadi.");
     };
 
     reader.readAsDataURL(file);
@@ -158,7 +159,7 @@ export default function ProfileAvatarUpload({
     } catch {
       setMessage(de
         ? "Bild konnte nicht gespeichert werden."
-        : "Rasmni saqlab bo‘lmadi.");
+        : "Rasmni saqlab bölmadi.");
     } finally {
       setPending(false);
     }
@@ -166,7 +167,7 @@ export default function ProfileAvatarUpload({
 
   return (
     <>
-      <section className="rounded-3xl border border-slate-200 p-4 dark:border-slate-800">
+      <section className={styles.avatarSection}>
         <div className="flex items-center gap-4">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             {url
@@ -179,8 +180,8 @@ export default function ProfileAvatarUpload({
               {de ? "Profilbild" : "Profil rasmi"}
             </p>
 
-            <label className="mt-2 inline-flex cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
-              {de ? "Bild auswählen" : "Rasm tanlash"}
+            <label className={`${styles.editLink} ${styles.fileLabel}`}>
+              {de ? "Bild auswählen" : "Rasm tanlaş"}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -216,7 +217,7 @@ export default function ProfileAvatarUpload({
             role="dialog"
             aria-modal="true"
             aria-labelledby="avatar-editor-title"
-            className="flex w-full max-w-lg flex-col overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl dark:bg-slate-900"
+            className="flex w-full max-w-lg flex-col overflow-y-auto rounded-xl bg-white p-4 shadow-2xl dark:bg-zinc-900"
             style={{ maxHeight: "calc(100dvh - 24px)" }}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -224,21 +225,21 @@ export default function ProfileAvatarUpload({
                 id="avatar-editor-title"
                 className="text-lg font-bold"
               >
-                {de ? "Profilbild anpassen" : "Profil rasmini moslashtirish"}
+                {de ? "Profilbild anpassen" : "Profil rasmini moslaştiriş"}
               </h2>
 
               <button
                 type="button"
                 disabled={pending}
                 onClick={closeEditor}
-                aria-label={de ? "Schließen" : "Yopish"}
+                aria-label={de ? "Schließen" : "Yopiş"}
                 className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="relative h-44 shrink-0 overflow-hidden rounded-2xl bg-slate-950 sm:h-52">
+            <div className="relative h-44 shrink-0 overflow-hidden rounded-lg bg-slate-950 sm:h-52">
               <Cropper
                 image={source}
                 crop={crop}
@@ -257,13 +258,13 @@ export default function ProfileAvatarUpload({
             <p className="mt-3 text-center text-sm text-slate-500 dark:text-slate-400">
               {de
                 ? "Bild verschieben und Größe anpassen."
-                : "Rasmni suring va kattaligini moslashtiring."}
+                : "Rasmni suring va kattaligini moslaştiring."}
             </p>
 
             <div className="mt-5 flex items-center gap-3">
               <button
                 type="button"
-                aria-label={de ? "Verkleinern" : "Uzoqlashtirish"}
+                aria-label={de ? "Verkleinern" : "Uzoqlaştiriş"}
                 onClick={() => setZoom((value) => Math.max(1, value - 0.1))}
                 className="rounded-xl border border-slate-300 p-2 dark:border-slate-700"
               >
@@ -283,7 +284,7 @@ export default function ProfileAvatarUpload({
 
               <button
                 type="button"
-                aria-label={de ? "Vergrößern" : "Yaqinlashtirish"}
+                aria-label={de ? "Vergrößern" : "Yaqinlaştiriş"}
                 onClick={() => setZoom((value) => Math.min(3, value + 0.1))}
                 className="rounded-xl border border-slate-300 p-2 dark:border-slate-700"
               >
@@ -296,7 +297,7 @@ export default function ProfileAvatarUpload({
                   setCrop({ x: 0, y: 0 });
                   setZoom(1);
                 }}
-                aria-label={de ? "Zurücksetzen" : "Tiklash"}
+                aria-label={de ? "Zurücksetzen" : "Tiklaş"}
                 className="rounded-xl border border-slate-300 p-2 dark:border-slate-700"
               >
                 <RotateCcw size={18} />
@@ -316,7 +317,7 @@ export default function ProfileAvatarUpload({
                 onClick={closeEditor}
                 className="rounded-xl border border-slate-300 px-4 py-2 font-semibold dark:border-slate-700"
               >
-                {de ? "Abbrechen" : "Bekor qilish"}
+                {de ? "Abbrechen" : "Bekor qiliş"}
               </button>
 
               <button
@@ -327,7 +328,7 @@ export default function ProfileAvatarUpload({
               >
                 {pending
                   ? (de ? "Speichern…" : "Saqlanmoqda…")
-                  : (de ? "Speichern" : "Saqlash")}
+                  : (de ? "Speichern" : "Saqlaş")}
               </button>
             </div>
           </div>

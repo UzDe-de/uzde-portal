@@ -19,7 +19,7 @@ export type UserInterestKey =
 export const residencyStageOptions = [
   {
     value: "planning_germany",
-    uz: "Germaniyaga kelishni rejalashtiryapman",
+    uz: "Germaniyaga kelişni rejalaştiryapman",
     de: "Ich plane, nach Deutschland zu kommen",
   },
   {
@@ -64,12 +64,12 @@ export const residencyStageOptions = [
   },
   {
     value: "skilled_worker",
-    uz: "Ishchi viza / Malakali mutaxassis",
+    uz: "Işçi viza / Malakali mutaxassis",
     de: "Arbeitsvisum / Fachkraft",
   },
   {
     value: "employed",
-    uz: "Ishlayman",
+    uz: "Işlayman",
     de: "Ich arbeite",
   },
   {
@@ -79,22 +79,22 @@ export const residencyStageOptions = [
   },
   {
     value: "family",
-    uz: "Oila bilan yashayman",
+    uz: "Oila bilan yaşayman",
     de: "Ich lebe mit meiner Familie",
   },
   {
     value: "long_term_resident",
-    uz: "Germaniyada anchadan beri yashayman",
+    uz: "Germaniyada ançadan beri yaşayman",
     de: "Ich lebe schon länger in Deutschland",
   },
   {
     value: "other",
-    uz: "Boshqa",
+    uz: "Boşqa",
     de: "Andere Situation",
   },
   {
     value: "prefer_not_to_say",
-    uz: "Ko‘rsatishni istamayman",
+    uz: "Körsatişni istamayman",
     de: "Möchte ich nicht angeben",
   },
 ] as const satisfies ReadonlyArray<{
@@ -106,12 +106,12 @@ export const residencyStageOptions = [
 export const interestOptions = [
   {
     value: "career",
-    uz: "Ish va karera",
+    uz: "Iş va karyera",
     de: "Arbeit und Karriere",
   },
   {
     value: "education",
-    uz: "Ta’lim va o‘qish",
+    uz: "Ta’lim va öqiş",
     de: "Bildung und Studium",
   },
   {

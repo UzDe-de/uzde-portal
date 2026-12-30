@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LocateFixed, Search } from "lucide-react";
+import styles from "./AccountEditorial.module.css";
 
 type Result = {
   id: string;
@@ -55,7 +56,7 @@ export default function ProfileCitySearch({
       } catch {
         if (!controller.signal.aborted) {
           setResults([]);
-          setMessage(de ? "Suche nicht verfügbar." : "Qidiruv ishlamadi.");
+          setMessage(de ? "Suche nicht verfügbar." : "Qidiruv işlamadi.");
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
@@ -122,7 +123,7 @@ export default function ProfileCitySearch({
             selectCity(exact);
             setMessage(
               de ? "Standort gefunden. Bitte prüfen."
-                : "Joylashuv topildi. Tekshirib tasdiqlang.",
+                : "Joylaşuv topildi. Tekşirib tasdiqlang.",
             );
           } else {
             setQuery(place.city);
@@ -132,13 +133,13 @@ export default function ProfileCitySearch({
             setMessage(
               de
                 ? "Bitte wählen Sie Ihren Ort aus den Suchergebnissen."
-                : "Shaharingizni qidiruv natijalaridan tanlang.",
+                : "Şaharingizni qidiruv natijalaridan tanlang.",
             );
           }
         } catch {
           setMessage(
             de ? "Standort konnte nicht zugeordnet werden."
-              : "Joylashuvni shaharga bog‘lab bo‘lmadi.",
+              : "Joylaşuvni şaharga boǵlab bölmadi.",
           );
         } finally {
           setLocating(false);
@@ -148,7 +149,7 @@ export default function ProfileCitySearch({
         setLocating(false);
         setMessage(
           de ? "Standortfreigabe nicht verfügbar."
-            : "Joylashuvga ruxsat berilmadi yoki GPS ishlamadi.",
+            : "Joylaşuvga ruxsat berilmadi yoki GPS işlamadi.",
         );
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
@@ -161,7 +162,7 @@ export default function ProfileCitySearch({
         htmlFor="profile-home-location-search"
         className="block text-sm font-semibold text-slate-700 dark:text-slate-200"
       >
-        {de ? "Wohnort" : "Yashash joyim"}
+        {de ? "Wohnort" : "Yaşaş joyim"}
       </label>
 
       <input type="hidden" name="homeLocationId" value={value} />
@@ -178,7 +179,7 @@ export default function ProfileCitySearch({
             type="text"
             autoComplete="off"
             value={query}
-            placeholder={de ? "Stadt oder PLZ eingeben" : "Shahar yoki PLZ yozing"}
+            placeholder={de ? "Stadt oder PLZ eingeben" : "Şahar yoki PLZ yozing"}
             onChange={(event) => {
               setQuery(event.target.value);
               setSelected(false);
@@ -186,7 +187,7 @@ export default function ProfileCitySearch({
               setMessage("");
               onChange("", "");
             }}
-            className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-slate-950 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            className={`${styles.formControl} ${styles.searchControl}`}
           />
         </div>
 
@@ -194,9 +195,9 @@ export default function ProfileCitySearch({
           type="button"
           onClick={locate}
           disabled={locating}
-          aria-label={de ? "Standort ermitteln" : "Turgan joyimni aniqlash"}
-          title={de ? "Standort ermitteln" : "Turgan joyimni aniqlash"}
-          className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+          aria-label={de ? "Standort ermitteln" : "Turgan joyimni aniqlaş"}
+          title={de ? "Standort ermitteln" : "Turgan joyimni aniqlaş"}
+          className={styles.squareAction}
         >
           <LocateFixed size={20} />
         </button>
@@ -216,13 +217,13 @@ export default function ProfileCitySearch({
       )}
 
       {!selected && results.length > 0 && (
-        <div className="max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <div className={styles.searchResults}>
           {results.map((city) => (
             <button
               key={city.id}
               type="button"
               onClick={() => selectCity(city)}
-              className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left text-sm hover:bg-emerald-50 dark:hover:bg-slate-800"
+              className={styles.searchResult}
             >
               <span>
                 <span className="font-semibold">{city.cityName}</span>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { signOut } from "next-auth/react";
-import { LogOut, MapPin, MessageCircle, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, LogOut } from "lucide-react";
+import { getAccountNavigation } from "./account-navigation";
+import styles from "./AccountEditorial.module.css";
 import { Link, usePathname } from "@/i18n/navigation";
 
 type AccountInfo = {
@@ -11,6 +13,8 @@ type AccountInfo = {
   email: string;
   avatarUrl: string | null;
 };
+
+type MenuMode = "closed" | "hover" | "manual";
 
 type Props = {
   locale: "uz" | "de";
@@ -33,15 +37,32 @@ export default function HeaderAccountMenu({
   onNavigate,
 }: Props) {
   const [account, setAccount] = useState<AccountInfo | null>(null);
-  const [open, setOpen] = useState(false);
+  const [menuMode, setMenuMode] = useState<MenuMode>("closed");
+  const open = menuMode !== "closed";
   const [unreadCount, setUnreadCount] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const hoverCloseTimer = useRef<number | null>(null);
   const menuId = useId();
   const pathname = usePathname();
   const de = locale === "de";
+
+  const cancelHoverClose = useCallback(() => {
+    if (hoverCloseTimer.current !== null) {
+      window.clearTimeout(hoverCloseTimer.current);
+      hoverCloseTimer.current = null;
+    }
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    cancelHoverClose();
+    setMenuMode("closed");
+  }, [cancelHoverClose]);
+
+  useEffect(() => cancelHoverClose, [cancelHoverClose]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,12 +137,15 @@ export default function HeaderAccountMenu({
 
     function onPointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
+        closeMenu();
       }
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        closeMenu();
+        triggerRef.current?.focus();
+      }
     }
 
     document.addEventListener("pointerdown", onPointerDown);
@@ -131,7 +155,7 @@ export default function HeaderAccountMenu({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   useEffect(() => {
     if (!confirming) return;
@@ -140,6 +164,7 @@ export default function HeaderAccountMenu({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !submitting) {
         setConfirming(false);
+        triggerRef.current?.focus();
       }
     }
 
@@ -166,24 +191,49 @@ export default function HeaderAccountMenu({
     </span>
   );
 
-  const itemClass =
-    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-200 dark:hover:bg-slate-800";
+  const groups = getAccountNavigation(locale);
 
   function closeAndNavigate() {
-    setOpen(false);
+    closeMenu();
     onNavigate?.();
   }
 
   return (
     <>
-      <div ref={rootRef} className="relative shrink-0">
+      <div
+        ref={rootRef}
+        className="relative shrink-0"
+        onPointerEnter={(event) => {
+          if (compact || event.pointerType !== "mouse" || confirming) return;
+          cancelHoverClose();
+          setMenuMode((mode) => mode === "closed" ? "hover" : mode);
+        }}
+        onPointerLeave={(event) => {
+          if (compact || event.pointerType !== "mouse") return;
+          cancelHoverClose();
+          hoverCloseTimer.current = window.setTimeout(() => {
+            hoverCloseTimer.current = null;
+            // Keep the menu available while keyboard focus is inside it.
+            const focused = document.activeElement;
+            if (focused && focused !== triggerRef.current && rootRef.current?.contains(focused)) return;
+            setMenuMode((mode) => mode === "hover" ? "closed" : mode);
+          }, 220);
+        }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
+        }}
+      >
         <button
+          ref={triggerRef}
           type="button"
-          aria-label={de ? "Kontomenü öffnen" : "Akkaunt menyusini ochish"}
-          aria-haspopup="true"
+          aria-label={de ? "Kontomenü" : "Akkaunt menyusi"}
           aria-controls={menuId}
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            cancelHoverClose();
+            // The first click after hover pins the menu instead of closing it.
+            setMenuMode((mode) => mode === "manual" ? "closed" : "manual");
+          }}
           className={`flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
             "size-11"
           }`}
@@ -199,73 +249,72 @@ export default function HeaderAccountMenu({
           </span>
           {unreadCount > 0 && (
             <span className="sr-only">
-              {de ? `${unreadCount} ungelesene Nachrichten` : `${unreadCount} ta o‘qilmagan xabar`}
+              {de ? `${unreadCount} ungelesene Nachrichten` : `${unreadCount} ta öqilmagan xabar`}
             </span>
           )}
         </button>
 
         {open && (
-          <div
-            id={menuId}
-            className="absolute right-0 top-full z-[90] mt-3 w-[min(19rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-          >
-            <Link
+          <div className={styles.dropdownAnchor}>
+            <div id={menuId} className={styles.dropdown}>
+              <Link
                 href="/account"
                 onClick={closeAndNavigate}
-                aria-label={de ? "UzDe ID öffnen" : "UzDe ID sahifasini ochish"}
-                className="flex items-center gap-3 rounded-xl border-b border-slate-100 px-2 py-3 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-800 dark:hover:bg-slate-800"
+                aria-current={pathname === "/account" ? "page" : undefined}
+                className={styles.dropdownIdentity}
               >
-              {avatar}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
-                  {name}
-                </p>
-                {account?.email && (
-                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                    {account.email}
-                  </p>
-                )}
-              </div>
-            </Link>
-
-            <nav
-              className="mt-2 grid gap-1"
-              aria-label={de ? "Kontobereiche" : "Akkaunt bo‘limlari"}
-            >
-              <Link href="/my-city" onClick={closeAndNavigate} className={itemClass}>
-                <MapPin size={18} aria-hidden="true" />
-                {de ? "Meine Stadt" : "Mening shahrim"}
-              </Link>
-              <Link href="/market/mine" onClick={closeAndNavigate} className={itemClass}>
-                <ShoppingBag size={18} aria-hidden="true" />
-                {de ? "Meine Anzeigen" : "Mening e’lonlarim"}
-              </Link>
-              <Link href="/account/messages" onClick={closeAndNavigate} className={itemClass}>
-                <MessageCircle size={18} aria-hidden="true" />
-                <span className="flex-1">{de ? "Nachrichten" : "Xabarlar"}</span>
-                {unreadCount > 0 && (
-                  <span
-                    aria-label={de ? `${unreadCount} ungelesene Nachrichten` : `${unreadCount} ta o‘qilmagan xabar`}
-                    className="inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[11px] font-bold leading-none text-white dark:bg-emerald-500 dark:text-slate-950"
-                  >
-                    {unreadCount >= 100 ? "99+" : unreadCount}
+                {avatar}
+                <span className={styles.dropdownIdentityText}>
+                  <strong>{name}</strong>
+                  {account?.email && account.email !== name && <span>{account.email}</span>}
+                  <span className={styles.dropdownOverview}>
+                    {de ? "Kontoübersicht" : "Boşqaruv paneli"}
                   </span>
-                )}
+                </span>
+                <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
-            </nav>
 
-            <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setConfirming(true);
-                }}
-                className="ml-auto flex min-h-11 w-fit items-center justify-end gap-3 rounded-xl px-3 text-right text-sm font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/30"
-              >
-                <LogOut size={18} aria-hidden="true" />
-                {de ? "Abmelden" : "Chiqish"}
-              </button>
+              <nav aria-label={de ? "Kontobereiche" : "Akkaunt bölimlari"}>
+                {groups.map((group) => (
+                  <div key={group.label} className={styles.dropdownGroup}>
+                    <p className={styles.dropdownGroupLabel}>{group.label}</p>
+                    {group.items.map(({ key, href, icon: Icon, label }) => (
+                      <Link
+                        key={key}
+                        href={href}
+                        onClick={closeAndNavigate}
+                        aria-current={pathname === href ? "page" : undefined}
+                        className={styles.dropdownItem}
+                      >
+                        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                        <span className={styles.dropdownItemLabel}>{label}</span>
+                        {key === "messages" && unreadCount > 0 && (
+                          <span
+                            aria-label={de ? `${unreadCount} ungelesene Nachrichten` : `${unreadCount} ta öqilmagan xabar`}
+                            className={styles.dropdownBadge}
+                          >
+                            {unreadCount >= 100 ? "99+" : unreadCount}
+                          </span>
+                        )}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </nav>
+
+              <div className={styles.dropdownFooter}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    setConfirming(true);
+                  }}
+                  className={styles.dropdownExit}
+                >
+                  <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {de ? "Abmelden" : "Çiqiş"}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -283,12 +332,12 @@ export default function HeaderAccountMenu({
               id={`${menuId}-signout-title`}
               className="text-lg font-bold text-slate-950 dark:text-white"
             >
-              {de ? "Wirklich abmelden?" : "Haqiqatan ham chiqmoqchimisiz?"}
+              {de ? "Wirklich abmelden?" : "Haqiqatan ham çiqmoqçimisiz?"}
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
               {de
                 ? "Möchten Sie sich wirklich von Ihrem Konto abmelden?"
-                : "Haqiqatan ham hisobingizdan chiqishni xohlaysizmi?"}
+                : "Haqiqatan ham hisobingizdan çiqişni xohlaysizmi?"}
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button
@@ -304,16 +353,19 @@ export default function HeaderAccountMenu({
                 }}
                 className="min-h-11 rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
               >
-                {de ? "Ja, abmelden" : "Ha, chiqish"}
+                {de ? "Ja, abmelden" : "Ha, çiqiş"}
               </button>
               <button
                 ref={cancelRef}
                 type="button"
                 disabled={submitting}
-                onClick={() => setConfirming(false)}
+                onClick={() => {
+                  setConfirming(false);
+                  triggerRef.current?.focus();
+                }}
                 className="min-h-11 rounded-xl border border-emerald-300 bg-emerald-50 px-4 font-semibold text-emerald-700 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
               >
-                {de ? "Abbrechen" : "Bekor qilish"}
+                {de ? "Abbrechen" : "Bekor qiliş"}
               </button>
             </div>
           </div>

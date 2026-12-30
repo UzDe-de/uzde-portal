@@ -15,7 +15,8 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import MyCityNavigation from "@/components/my-city/MyCityNavigation";
+import AccountSectionHeader from "@/components/account/AccountSectionHeader";
+import styles from "@/components/account/AccountEditorial.module.css";
 
 import type {
   MyCityDashboardData,
@@ -25,45 +26,21 @@ type MyCityDashboardProps = Readonly<{
   data: MyCityDashboardData;
 }>;
 
-type SectionTone = "mint" | "cyan" | "violet";
-
-const sectionToneClasses: Record<SectionTone, { shell: string; badge: string; empty: string }> = {
-  mint: {
-    shell: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
-    badge: "border-emerald-200/80 bg-emerald-50/90 text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300",
-    empty: "border-emerald-200/80 bg-emerald-50/55 dark:border-emerald-900/60 dark:bg-emerald-950/20",
-  },
-  cyan: {
-    shell: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
-    badge: "border-cyan-200/80 bg-cyan-50/90 text-cyan-700 dark:border-cyan-900/70 dark:bg-cyan-950/40 dark:text-cyan-300",
-    empty: "border-cyan-200/80 bg-cyan-50/55 dark:border-cyan-900/60 dark:bg-cyan-950/20",
-  },
-  violet: {
-    shell: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
-    badge: "border-violet-200/80 bg-violet-50/90 text-violet-700 dark:border-violet-900/70 dark:bg-violet-950/40 dark:text-violet-300",
-    empty: "border-violet-200/80 bg-violet-50/50 dark:border-violet-900/60 dark:bg-violet-950/20",
-  },
-};
-
 function SectionShell({
   id,
   title,
   description,
   badge,
-  tone = "mint",
   children,
 }: Readonly<{
   id?: string;
   title: string;
   description: string;
   badge: string;
-  tone?: SectionTone;
   children: ReactNode;
 }>) {
-  const classes = sectionToneClasses[tone];
-
   return (
-    <section id={id} className={`scroll-mt-28 rounded-2xl border p-5 shadow-sm shadow-slate-900/[0.035] sm:p-6 ${classes.shell}`}>
+    <section id={id} className={styles.citySection}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
@@ -75,7 +52,7 @@ function SectionShell({
           </p>
         </div>
 
-        <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] ${classes.badge}`}>
+        <span className={styles.regionLabel}>
           {badge}
         </span>
       </div>
@@ -89,13 +66,11 @@ function SectionShell({
 
 function EmptyState({
   children,
-  tone = "mint",
 }: Readonly<{
   children: ReactNode;
-  tone?: SectionTone;
 }>) {
   return (
-    <div className={`rounded-2xl border border-dashed px-4 py-5 text-sm leading-6 text-slate-600 dark:text-slate-400 ${sectionToneClasses[tone].empty}`}>
+    <div className={styles.cityEmpty}>
       {children}
     </div>
   );
@@ -109,18 +84,18 @@ function EventList({
   openLabel: string;
 }>) {
   return (
-    <div className="space-y-3">
+    <div className={styles.cityEntries}>
       {events.map(
         (event) => (
           <article
             key={event.id}
-            className="rounded-2xl border border-slate-200/90 bg-white/70 p-4 transition duration-150 hover:border-emerald-200 hover:shadow-sm motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950/20 dark:hover:border-emerald-900"
+            className={styles.cityEntry}
           >
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
               {event.startDate}
             </p>
 
-            <h3 className="mt-2 font-black text-slate-950 dark:text-white">
+            <h3 className={`mt-2 ${styles.panelHeading}`}>
               {event.title}
             </h3>
 
@@ -130,7 +105,7 @@ function EventList({
 
             <Link
               href={`/events/${event.slug}`}
-              className="mt-3 inline-flex text-sm font-bold text-emerald-700 hover:text-emerald-600 dark:text-emerald-300"
+              className={styles.quietAction}
             >
               {openLabel} →
             </Link>
@@ -149,14 +124,14 @@ function SpecialistList({
   openLabel: string;
 }>) {
   return (
-    <div className="space-y-3">
+    <div className={styles.cityEntries}>
       {specialists.map(
         (specialist) => (
           <article
             key={specialist.id}
-            className="rounded-2xl border border-slate-200/90 bg-white/70 p-4 transition duration-150 hover:border-emerald-200 hover:shadow-sm motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950/20 dark:hover:border-emerald-900"
+            className={styles.cityEntry}
           >
-            <h3 className="font-black text-slate-950 dark:text-white">
+            <h3 className={styles.panelHeading}>
               {specialist.name}
             </h3>
 
@@ -170,7 +145,7 @@ function SpecialistList({
 
             <Link
               href={`/specialists/${specialist.slug}`}
-              className="mt-3 inline-flex text-sm font-bold text-emerald-700 hover:text-emerald-600 dark:text-emerald-300"
+              className={styles.quietAction}
             >
               {openLabel} →
             </Link>
@@ -203,45 +178,39 @@ export default function MyCityDashboard({
     locale === "de"
       ? {
           eyebrow:
-            "MEINE STADT",
+            "Meine Stadt",
           noCityTitle:
             "Wählen Sie Ihre Stadt aus",
           noCityDescription:
             "Hinterlegen Sie Ihre Stadt in Ihrem UzDe-ID-Profil. Danach können lokale Inhalte hier angezeigt werden.",
           chooseCity:
             "Stadt auswählen",
-          localInfo:
-            "Lokale Übersicht",
-          localInfoDescription:
-            "Ihre Übersicht basiert ausschließlich auf kanonisch verknüpften Standortdaten.",
           cityBadge:
             "Stadt",
           regionBadge:
             "Bundesland",
-          state:
-            "Bundesland",
           cityEvents:
             "Veranstaltungen in Ihrer Stadt",
           cityEventsDescription:
-            "Veröffentlichte Veranstaltungen mit eindeutiger Zuordnung zu Ihrer Stadt.",
+            "Kommende Veranstaltungen in Ihrer Stadt.",
           noCityEvents:
             "Für Ihre Stadt sind aktuell keine eindeutig zugeordneten kommenden Veranstaltungen verfügbar.",
           citySpecialists:
             "Fachkräfte in Ihrer Stadt",
           citySpecialistsDescription:
-            "Veröffentlichte Fachkräfte mit eindeutiger Zuordnung zu Ihrer Stadt.",
+            "Fachkräfte vor Ort.",
           noCitySpecialists:
             "Für Ihre Stadt sind aktuell keine eindeutig zugeordneten Fachkräfte verfügbar.",
           regionEvents:
             "Veranstaltungen im Bundesland",
           regionEventsDescription:
-            "Veröffentlichte Veranstaltungen, die kanonisch Ihrem Bundesland zugeordnet sind.",
+            "Kommende Veranstaltungen im Bundesland.",
           noRegionEvents:
             "Für Ihr Bundesland sind aktuell keine eindeutig zugeordneten kommenden Veranstaltungen verfügbar.",
           regionSpecialists:
             "Fachkräfte im Bundesland",
           regionSpecialistsDescription:
-            "Veröffentlichte Fachkräfte mit kanonischer Zuordnung zu Ihrem Bundesland.",
+            "Fachkräfte im Bundesland.",
           noRegionSpecialists:
             "Für Ihr Bundesland sind aktuell keine eindeutig zugeordneten Fachkräfte verfügbar.",
           community:
@@ -253,9 +222,9 @@ export default function MyCityDashboard({
           editorial:
             "Lokale News & Ratgeber",
           editorialDescription:
-            "News und Guide-Inhalte werden erst angezeigt, wenn dafür eine kanonische Standort-Zuordnung vorhanden ist.",
+            "Informationen aus Ihrer Stadt und Region.",
           editorialEmpty:
-            "Aktuell gibt es noch keine kanonisch zugeordneten lokalen News oder Ratgeber. Andere Regionen werden nicht als Ersatz angezeigt.",
+            "Zurzeit sind keine lokalen News oder Ratgeber verfügbar.",
           viewEvent:
             "Veranstaltung öffnen",
           viewSpecialist:
@@ -265,93 +234,71 @@ export default function MyCityDashboard({
         }
       : {
           eyebrow:
-            "MENING SHAHRIM",
+            "Mening şahrim",
           noCityTitle:
-            "Shahringizni tanlang",
+            "Şahringizni tanlang",
           noCityDescription:
-            "UzDe ID profilingizda yashayotgan shahringizni tanlang. Shundan keyin lokal ma’lumotlar shu yerda ko‘rinadi.",
+            "UzDe ID profilingizda yaşayotgan şahringizni tanlang. Mahalliy ma’lumotlar şu yerda körinadi.",
           chooseCity:
-            "Shahringizni tanlang",
-          localInfo:
-            "Mahalliy ma’lumotlar",
-          localInfoDescription:
-            "Dashboard faqat canonical va ishonchli bog‘langan location ma’lumotlaridan foydalanadi.",
+            "Şahringizni tanlang",
           cityBadge:
-            "Shahar",
+            "Şahar",
           regionBadge:
             "Bundesland",
-          state:
-            "Hudud",
           cityEvents:
-            "Shahardagi tadbirlar",
+            "Şahardagi tadbirlar",
           cityEventsDescription:
-            "Aynan sizning shahringizga canonical location orqali bog‘langan tadbirlar.",
+            "Şahringizdagi yaqin tadbirlar.",
           noCityEvents:
-            "Hozircha shahringizga ishonchli bog‘langan yaqin tadbirlar mavjud emas.",
+            "Hozirça şahringizga işonçli boǵlangan yaqin tadbirlar mavjud emas.",
           citySpecialists:
-            "Shahardagi mutaxassislar",
+            "Şahardagi mutaxassislar",
           citySpecialistsDescription:
-            "Aynan sizning shahringizga canonical location orqali bog‘langan mutaxassislar.",
+            "Şahringizda faoliyat yurituvchi mutaxassislar.",
           noCitySpecialists:
-            "Hozircha shahringizga ishonchli bog‘langan mutaxassislar mavjud emas.",
+            "Hozirça şahringizga işonçli boǵlangan mutaxassislar mavjud emas.",
           regionEvents:
-            "Bundesland bo‘yicha tadbirlar",
+            "Bundesland böyiça tadbirlar",
           regionEventsDescription:
-            "Sizning Bundeslandingizga canonical location orqali bog‘langan tadbirlar.",
+            "Hududingizdagi yaqin tadbirlar.",
           noRegionEvents:
-            "Hozircha Bundeslandingizga ishonchli bog‘langan yaqin tadbirlar mavjud emas.",
+            "Hozirça Bundeslandingizga işonçli boǵlangan yaqin tadbirlar mavjud emas.",
           regionSpecialists:
-            "Bundesland bo‘yicha mutaxassislar",
+            "Bundesland böyiça mutaxassislar",
           regionSpecialistsDescription:
-            "Sizning Bundeslandingizga canonical location orqali bog‘langan mutaxassislar.",
+            "Hududingizdagi mutaxassislar.",
           noRegionSpecialists:
-            "Hozircha Bundeslandingizga ishonchli bog‘langan mutaxassislar mavjud emas.",
+            "Hozirça Bundeslandingizga işonçli boǵlangan mutaxassislar mavjud emas.",
           community:
-            "Regional Community",
+            "Hududiy hamjamiyatlar",
           communityDescription:
-            "Sizning Bundeslandingiz uchun e’lon qilingan hududiy communitylar.",
+            "Hududingizdagi e’lon qilingan guruhlar.",
           noCommunity:
-            "Hozircha hududingiz uchun e’lon qilingan regional community mavjud emas.",
+            "Hozirça hududingiz uçun e’lon qilingan regional community mavjud emas.",
           editorial:
-            "Mahalliy yangilik va qo‘llanmalar",
+            "Mahalliy yangilik va qöllanmalar",
           editorialDescription:
-            "News va Guide kontenti faqat canonical location mapping mavjud bo‘lganda lokal dashboardga qo‘shiladi.",
+            "Şahringiz va hududingizga oid yangiliklar hamda qöllanmalar.",
           editorialEmpty:
-            "Hozircha canonical location bilan bog‘langan mahalliy yangilik yoki qo‘llanma yo‘q. Boshqa hudud kontenti o‘rniga chiqarilmaydi.",
+            "Hozirça hududingiz uçun mahalliy yangilik yoki qöllanma yöq.",
           viewEvent:
-            "Tadbirni ochish",
+            "Tadbirni oçiş",
           viewSpecialist:
-            "Profilni ochish",
+            "Profilni oçiş",
           openCommunity:
-            "Communityni ochish",
+            "Communityni oçiş",
         };
 
   if (!location) {
     return (
-      <main className="min-h-screen bg-[#F8FAFC] px-4 py-8 dark:bg-slate-950 sm:px-6 sm:py-10">
-        <div className="relative mx-auto max-w-3xl">
-          <div className="mb-4 sm:mb-5">
-            <MyCityNavigation locale={locale} />
-          </div>
-          <div className="rounded-[2rem] border border-white/80 bg-white/90 p-6 shadow-2xl shadow-slate-900/8 backdrop-blur-sm dark:border-slate-800/90 dark:bg-slate-900/90 sm:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
-              {copy.eyebrow}
-            </p>
-
-            <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-950 dark:text-white">
-              {copy.noCityTitle}
-            </h1>
-
-            <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600 dark:text-slate-400">
-              {copy.noCityDescription}
-            </p>
-
-            <Link
-              href="/account/profile"
-              className="mt-7 inline-flex min-h-11 items-center justify-center rounded-2xl bg-emerald-600 px-5 text-sm font-bold text-white transition hover:bg-emerald-500"
-            >
-              {copy.chooseCity}
-            </Link>
+      <main className={styles.page}>
+        <div className={styles.frame}>
+          <AccountSectionHeader locale={locale} title={copy.eyebrow} />
+          <div className={styles.emptyPanel}>
+            <MapPin size={28} aria-hidden="true" />
+            <h2 className={styles.sectionTitle}>{copy.noCityTitle}</h2>
+            <p>{copy.noCityDescription}</p>
+            <Link href="/account/profile" className={styles.primaryAction}>{copy.chooseCity}<ArrowUpRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
       </main>
@@ -359,107 +306,48 @@ export default function MyCityDashboard({
   }
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] px-4 py-8 dark:bg-slate-950 sm:px-6 sm:py-10">
-      <div className="relative mx-auto max-w-6xl">
-        <div className="mb-4 sm:mb-5">
-          <MyCityNavigation locale={locale} />
-        </div>
-        <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
-            <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-10">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
-                {copy.eyebrow}
-              </p>
-
-              <h1 className="mt-4 break-words text-4xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
-                {location.cityName ?? location.stateName}
-              </h1>
-
-              <p className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                <MapPin size={16} aria-hidden="true" />
-                {location.stateName}, {location.countryCode === "DE" ? (locale === "de" ? "Deutschland" : "Germaniya") : location.countryCode}
-              </p>
-
-              <p className="mt-6 max-w-lg text-sm leading-7 text-slate-600 dark:text-slate-300">
-                {locale === "de"
-                  ? "Entdecken Sie Communities, Veranstaltungen und Fachkräfte in Ihrer Stadt und Region."
-                  : "Shahringiz va hududingizdagi hamjamiyatlar, tadbirlar hamda mutaxassislarni bir joyda toping."}
-              </p>
-
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/account/profile"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                >
-                  {locale === "de" ? "Stadt ändern" : "Shaharni o‘zgartirish"}
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-
-              </div>
-            </div>
-
-            <div
-              id="my-city-map"
-              className="scroll-mt-28 border-t border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50 sm:p-6 lg:flex lg:flex-col lg:justify-center lg:border-l lg:border-t-0"
-            >
-              <div className="mb-4">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">
-                  {locale === "de" ? "Ihre Stadt auf der Karte" : "Shahringiz xaritada"}
-                </p>
-                <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
-                  {location.cityName ?? location.stateName}
-                </h2>
-              </div>
-
-              <MyCityMapLoader
-                cityName={location.cityName ?? location.stateName}
-                stateName={location.stateName}
-                countryCode={location.countryCode}
-                latitude={mapLatitude ?? null}
-                longitude={mapLongitude ?? null}
-                locale={locale}
-              />
-            </div>
-          </div>
-        </header>
-
+    <main className={styles.page}>
+      <div className={styles.frame}>
+        <AccountSectionHeader
+          locale={locale}
+          eyebrow={copy.eyebrow}
+          title={location.cityName ?? location.stateName}
+          description={[location.cityName ? location.stateName : null, location.countryCode === "DE" ? (locale === "de" ? "Deutschland" : "Germaniya") : location.countryCode === "UZ" ? (locale === "de" ? "Usbekistan" : "Özbekiston") : location.countryCode].filter(Boolean).join(" · ")}
+          action={<Link href="/account/profile" className={styles.editLink}><MapPin size={16} aria-hidden="true" />{locale === "de" ? "Stadt ändern" : "Şaharni özgartiriş"}</Link>}
+        />
+        <div className={styles.cityOverview}>
         <section
           aria-labelledby="my-city-opportunities"
-          className="mt-8"
+          className={styles.cityOpportunities}
         >
           <div className="mb-5">
             <h2
               id="my-city-opportunities"
-              className="text-2xl font-black tracking-tight text-slate-950 dark:text-white"
+              className={styles.sectionTitle}
             >
               {locale === "de"
                 ? "Möglichkeiten in Ihrer Stadt"
-                : "Shahringizdagi imkoniyatlar"}
+                : "Şahringizdagi imkoniyatlar"}
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              {locale === "de"
-                ? "Entdecken Sie verfügbare Angebote in Ihrer Stadt und Region."
-                : "Shahringiz va hududingizdagi mavjud imkoniyatlarni kashf eting."}
-            </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={styles.opportunitiesNav}>
             {[
               {
                 id: "my-city-community",
                 Icon: UsersRound,
                 title: locale === "de" ? "Community" : "Hamjamiyatlar",
                 description: region.communities.length > 0
-                  ? locale === "de" ? "Regionale Gruppen ansehen" : "Hududiy guruhlarni ko‘rish"
-                  : locale === "de" ? "Keine regionalen Gruppen" : "Hozircha guruhlar yo‘q",
+                  ? locale === "de" ? "Regionale Gruppen ansehen" : "Hududiy guruhlarni köriş"
+                  : locale === "de" ? "Keine regionalen Gruppen" : "Hozirça guruhlar yöq",
               },
               {
                 id: "my-city-events",
                 Icon: CalendarDays,
                 title: locale === "de" ? "Veranstaltungen" : "Tadbirlar",
                 description: city.events.length > 0
-                  ? locale === "de" ? "Kommende Veranstaltungen" : "Yaqin tadbirlarni ko‘rish"
-                  : locale === "de" ? "Keine lokalen Veranstaltungen" : "Hozircha tadbirlar yo‘q",
+                  ? locale === "de" ? "Kommende Veranstaltungen" : "Yaqin tadbirlarni köriş"
+                  : locale === "de" ? "Keine lokalen Veranstaltungen" : "Hozirça tadbirlar yöq",
               },
               {
                 id: "my-city-specialists",
@@ -467,25 +355,26 @@ export default function MyCityDashboard({
                 title: locale === "de" ? "Fachkräfte" : "Mutaxassislar",
                 description: city.specialists.length > 0
                   ? locale === "de" ? "Lokale Fachkräfte ansehen" : "Mahalliy mutaxassislar"
-                  : locale === "de" ? "Keine lokalen Fachkräfte" : "Hozircha mutaxassis yo‘q",
+                  : locale === "de" ? "Keine lokalen Fachkräfte" : "Hozirça mutaxassis yöq",
               },
             ].map(({ id, Icon, title, description }) => (
               <a
                 key={id}
                 href={`#${id}`}
-                className="group flex min-h-28 items-center gap-3 rounded-2xl border border-slate-200 bg-white/85 p-4 shadow-sm transition hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-800 dark:bg-slate-900/85 dark:hover:border-emerald-700"
+                className={styles.destination}
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className={styles.destinationIcon}>
                   <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold text-slate-950 dark:text-white">
+                <span className={styles.destinationText}>
+                  <strong>
                     {title}
-                  </span>
-                  <span className="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  </strong>
+                  <span>
                     {description}
                   </span>
                 </span>
+                <ArrowUpRight size={18} aria-hidden="true" className={styles.destinationArrow} />
               </a>
             ))}
 
@@ -494,30 +383,44 @@ export default function MyCityDashboard({
                 location.latitude !== null && location.longitude !== null &&
                 Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))
                   ? `Moschee near ${location.latitude},${location.longitude}`
-                  : `Moschee near ${location.cityName ?? location.stateName}, Germany`,
+                  : `Moschee near ${location.cityName ?? location.stateName}, ${location.countryCode === "DE" ? "Germany" : location.countryCode === "UZ" ? "Uzbekistan" : location.countryCode}`,
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-28 items-center gap-3 rounded-2xl border border-slate-200 bg-white/85 p-4 transition hover:border-emerald-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-emerald-700"
+              className={styles.destination}
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                <span aria-hidden="true" className="text-2xl leading-none">🕌</span>
+              <span className={styles.destinationIcon}>
+                <MapPin size={22} strokeWidth={1.8} aria-hidden="true" />
               </span>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">
+              <div className={styles.destinationText}>
+                <h3 className={styles.panelHeading}>
                   {locale === "de" ? "Moscheen" : "Masjidlar"}
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                <p className={styles.panelHint}>
                   {locale === "de"
                     ? "Moscheen in Google Maps finden ↗"
-                    : "Google Maps orqali masjidlarni topish ↗"}
+                    : "Google Maps orqali masjidlarni topiş ↗"}
                 </p>
               </div>
+              <ArrowUpRight size={18} aria-hidden="true" className={styles.destinationArrow} />
             </a>
           </div>
         </section>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <section id="my-city-map" className={styles.cityMap}>
+            <h2 className={styles.sectionTitle}>{locale === "de" ? "Ihre Stadt auf der Karte" : "Şahringiz xaritada"}</h2>
+            <MyCityMapLoader
+              cityName={location.cityName ?? location.stateName}
+              stateName={location.stateName}
+              countryCode={location.countryCode}
+              latitude={mapLatitude ?? null}
+              longitude={mapLongitude ?? null}
+              locale={locale}
+            />
+          </section>
+        </div>
+
+        <div className={styles.citySections}>
 
 
           <SectionShell
@@ -525,19 +428,18 @@ export default function MyCityDashboard({
               title={copy.community}
             description={copy.communityDescription}
             badge={copy.regionBadge}
-            tone="cyan"
           >
             {region.communities.length === 0 ? (
-              <EmptyState tone="cyan">
+              <EmptyState>
                 {copy.noCommunity}
               </EmptyState>
             ) : (
-              <div className="space-y-3">
+              <div className={styles.cityEntries}>
                 {region.communities.slice(0, 3).map(
                   (community) => (
                     <div
                       key={`${community.shortName}-${community.state}`}
-                      className="rounded-2xl border border-slate-200/90 bg-white/70 p-4 transition duration-150 hover:border-emerald-200 hover:shadow-sm motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950/20 dark:hover:border-emerald-900"
+                      className={styles.cityEntry}
                     >
                       <p className="font-bold text-slate-950 dark:text-white">
                         {community.state}
@@ -552,7 +454,7 @@ export default function MyCityDashboard({
                           href={community.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-3 inline-flex text-sm font-bold text-emerald-700 hover:text-emerald-600 dark:text-emerald-300"
+                          className={styles.quietAction}
                         >
                           {copy.openCommunity} →
                         </a>
@@ -569,10 +471,9 @@ export default function MyCityDashboard({
               title={copy.cityEvents}
             description={copy.cityEventsDescription}
             badge={copy.cityBadge}
-            tone="violet"
           >
             {city.events.length === 0 ? (
-              <EmptyState tone="violet">
+              <EmptyState>
                 {copy.noCityEvents}
               </EmptyState>
             ) : (
@@ -588,10 +489,9 @@ export default function MyCityDashboard({
               title={copy.citySpecialists}
             description={copy.citySpecialistsDescription}
             badge={copy.cityBadge}
-            tone="mint"
           >
             {city.specialists.length === 0 ? (
-              <EmptyState tone="mint">
+              <EmptyState>
                 {copy.noCitySpecialists}
               </EmptyState>
             ) : (
@@ -606,10 +506,9 @@ export default function MyCityDashboard({
             title={copy.regionEvents}
             description={copy.regionEventsDescription}
             badge={copy.regionBadge}
-            tone="cyan"
           >
             {region.events.length === 0 ? (
-              <EmptyState tone="cyan">
+              <EmptyState>
                 {copy.noRegionEvents}
               </EmptyState>
             ) : (
@@ -624,10 +523,9 @@ export default function MyCityDashboard({
             title={copy.regionSpecialists}
             description={copy.regionSpecialistsDescription}
             badge={copy.regionBadge}
-            tone="mint"
           >
             {region.specialists.length === 0 ? (
-              <EmptyState tone="mint">
+              <EmptyState>
                 {copy.noRegionSpecialists}
               </EmptyState>
             ) : (
@@ -642,9 +540,8 @@ export default function MyCityDashboard({
             title={copy.editorial}
             description={copy.editorialDescription}
             badge={copy.regionBadge}
-            tone="violet"
           >
-            <EmptyState tone="violet">
+            <EmptyState>
               {copy.editorialEmpty}
             </EmptyState>
           </SectionShell>

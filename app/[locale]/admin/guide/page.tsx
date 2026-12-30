@@ -9,6 +9,7 @@ import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
 import {
+  adminGuideCategorySlugs,
   getAdminGuideArticles,
   type AdminGuideArticleStatus,
   type AdminGuideCategorySlug,
@@ -34,49 +35,50 @@ export const metadata: Metadata = {
 const copy = {
   uz: {
     eyebrow:
-      "UZDE · ADMIN · GERMANIYA QO‘LLANMASI",
+      "UZDE · QÖLLANMA",
     title:
-      "Guide maqolalarini boshqarish",
+      "Qöllanmalarni boşqariş",
     description:
-      "PostgreSQL’dagi Guide maqolalarini yarating, tahrirlang va lifecycle hamda featured holatini boshqaring.",
-    lifecycleNote:
-      "Featured faqat e’lon qilingan maqolada yoqilishi mumkin. Maqola qoralama yoki arxiv holatiga o‘tkazilganda featured avtomatik o‘chadi.",
-    publicStatic:
-      "Public Guide hozircha modular static source bilan ishlaydi. Admin’dagi lifecycle va content o‘zgarishlari hali public Guide’ga ta’sir qilmaydi.",
+      "Maqolalarni yarating, tahrirlang va naşr qiling.",
     back:
-      "Admin panelga qaytish",
+      "Admin panelga qaytiş",
     publicPage:
-      "Public Guide",
+      "Qöllanmalar",
     create:
-      "Yangi Guide maqolasi",
+      "Yangi qöllanma",
     edit:
-      "Tahrirlash",
+      "Tahrirlaş",
     publish:
-      "E’lon qilish",
+      "Naşr qiliş",
     unpublish:
-      "Qoralamaga qaytarish",
+      "Qoralamaga qaytariş",
     archive:
-      "Arxivlash",
+      "Arxivlaş",
     restore:
-      "Qoralamaga tiklash",
+      "Qoralamaga tiklaş",
     featuredOn:
-      "Featured qilish",
+      "Tanlangan qiliş",
     featuredOff:
-      "Featured’dan olish",
+      "Tanlangandan oliş",
     total:
       "Jami",
     drafts:
       "Qoralama",
     published:
-      "E’lon qilingan",
+      "Naşr qilingan",
     archived:
       "Arxivlangan",
     featured:
-      "Featured",
+      "Tanlangan",
+    technicalDetails: "Texnik ma’lumotlar",
+    topics: "Mavzular",
+    topicCount: (count: number) => `${count} ta mavzu`,
+    backToTopics: "Barcha mavzularga qaytiş",
+    articleCount: (count: number) => `${count} ta qöllanma`,
     emptyTitle:
-      "PostgreSQL’da Guide maqolalari mavjud emas",
+      "Qöllanmalar mavjud emas",
     emptyDescription:
-      "Yangi maqola yaratib, uni draft sifatida PostgreSQL’ga saqlashingiz mumkin.",
+      "Yangi maqola yarating va qoralama sifatida saqlang.",
     category:
       "Kategoriya",
     slug:
@@ -84,28 +86,28 @@ const copy = {
     legacyId:
       "Legacy ID",
     reviewed:
-      "Oxirgi tekshiruv",
+      "Oxirgi tekşiruv",
     updated:
       "Yangilangan",
     statuses: {
       draft:
         "Qoralama",
       published:
-        "E’lon qilingan",
+        "Naşr qilingan",
       archived:
         "Arxivlangan",
     },
     categories: {
       "coming-to-germany":
-        "Germaniyaga kelish",
+        "Germaniyaga keliş",
       visas:
         "Vizalar",
       family:
-        "Oila",
+        "Oila birlaştiriş",
       invitation:
-        "Taklifnoma",
+        "Mehmonga çaqiriş",
       "embassy-and-appointments":
-        "Elchixona va terminlar",
+        "Elçixona va termin",
       documents:
         "Hujjatlar",
       "language-and-certificates":
@@ -113,17 +115,19 @@ const copy = {
       education:
         "Ta’lim",
       "work-and-career":
-        "Ish va karyera",
+        "Iş va karyera",
       "after-arrival":
         "Kelgandan keyin",
       recognition:
-        "Tan olish",
+        "Kasblarni tan oliş",
       integration:
         "Integratsiya",
       "transport-and-driving":
-        "Transport va haydovchilik",
+        "Transport va haydovçilik",
       "housing-and-living":
-        "Uy-joy va yashash",
+        "Uy-joy va yaşaş",
+      "travel-and-customs":
+        "Sayohat va bojxona",
     },
   },
 
@@ -133,11 +137,7 @@ const copy = {
     title:
       "Guide-Artikel verwalten",
     description:
-      "Erstellen und bearbeiten Sie Guide-Artikel in PostgreSQL und verwalten Sie Lifecycle sowie Featured-Status.",
-    lifecycleNote:
-      "Featured kann nur bei veröffentlichten Artikeln aktiviert werden. Beim Zurücksetzen auf Entwurf oder Archiv wird Featured automatisch entfernt.",
-    publicStatic:
-      "Der öffentliche Guide verwendet vorerst weiterhin die modulare statische Quelle. Admin-Lifecycle und Inhaltsänderungen wirken sich noch nicht auf den öffentlichen Guide aus.",
+      "Artikel erstellen, bearbeiten und veröffentlichen.",
     back:
       "Zur Admin-Übersicht",
     publicPage:
@@ -155,9 +155,9 @@ const copy = {
     restore:
       "Als Entwurf wiederherstellen",
     featuredOn:
-      "Als Featured setzen",
+      "Hervorheben",
     featuredOff:
-      "Featured entfernen",
+      "Hervorhebung entfernen",
     total:
       "Gesamt",
     drafts:
@@ -167,7 +167,12 @@ const copy = {
     archived:
       "Archiviert",
     featured:
-      "Featured",
+      "Hervorgehoben",
+    technicalDetails: "Technische Details",
+    topics: "Themen",
+    topicCount: (count: number) => `${count} ${count === 1 ? "Thema" : "Themen"}`,
+    backToTopics: "Zurück zu allen Themen",
+    articleCount: (count: number) => `${count} Ratgeber`,
     emptyTitle:
       "Keine Guide-Artikel in PostgreSQL",
     emptyDescription:
@@ -196,9 +201,9 @@ const copy = {
       visas:
         "Visa",
       family:
-        "Familie",
+        "Familiennachzug",
       invitation:
-        "Einladung",
+        "Besuch einladen",
       "embassy-and-appointments":
         "Botschaft und Termine",
       documents:
@@ -212,13 +217,15 @@ const copy = {
       "after-arrival":
         "Nach der Ankunft",
       recognition:
-        "Anerkennung",
+        "Berufsanerkennung",
       integration:
         "Integration",
       "transport-and-driving":
         "Verkehr & Führerschein",
       "housing-and-living":
         "Wohnen",
+      "travel-and-customs":
+        "Reisen & Zoll",
     },
   },
 } as const;
@@ -379,7 +386,11 @@ function FeaturedButton({
   );
 }
 
-export default async function AdminGuidePage() {
+export default async function AdminGuidePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[] }>;
+}) {
   const locale =
     await getLocale();
 
@@ -397,8 +408,22 @@ export default async function AdminGuidePage() {
       ? copy.de
       : copy.uz;
 
-  const articles =
-    await getAdminGuideArticles();
+  const { category } = await searchParams;
+  const selectedCategory = adminGuideCategorySlugs.find(
+    (slug) => slug === category,
+  );
+  const articles = await getAdminGuideArticles();
+
+  // Share the repository's category order with both locales and count all
+  // admin-visible records, including drafts and archived articles.
+  const categoryArticles = new Map(
+    adminGuideCategorySlugs.map(
+      (slug) => [slug, articles.filter((article) => article.categorySlug === slug)] as const,
+    ),
+  );
+  const visibleArticles = selectedCategory
+    ? categoryArticles.get(selectedCategory) ?? []
+    : [];
 
   const draftCount =
     articles.filter(
@@ -426,29 +451,13 @@ export default async function AdminGuidePage() {
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-slate-950 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+      <div className="mx-auto max-w-7xl">
+        <header className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-teal-600 dark:text-teal-400">
-                {currentCopy.eyebrow}
-              </p>
-
-              <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
                 {currentCopy.title}
               </h1>
-
-              <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
-                {currentCopy.description}
-              </p>
-
-              <p className="mt-4 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm leading-6 text-teal-800 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-200">
-                {currentCopy.lifecycleNote}
-              </p>
-
-              <p className="mt-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-800 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-200">
-                {currentCopy.publicStatic}
-              </p>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -468,7 +477,7 @@ export default async function AdminGuidePage() {
 
               <Link
                 href="/admin/guide/new"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-teal-600 px-4 text-sm font-bold text-white transition hover:bg-teal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white! transition hover:bg-slate-800 dark:bg-white dark:text-slate-950! dark:hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
               >
                 {currentCopy.create}
               </Link>
@@ -476,7 +485,7 @@ export default async function AdminGuidePage() {
           </div>
         </header>
 
-        <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <section className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {[
             {
               label:
@@ -512,13 +521,13 @@ export default async function AdminGuidePage() {
             (item) => (
               <div
                 key={item.label}
-                className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:p-4"
               >
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
                   {item.label}
                 </p>
 
-                <p className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white">
+                <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-slate-950 dark:text-white">
                   {item.value}
                 </p>
               </div>
@@ -526,10 +535,48 @@ export default async function AdminGuidePage() {
           )}
         </section>
 
-        <section className="mt-6">
-          {articles.length === 0 ? (
-            <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900 sm:p-12">
-              <h2 className="text-xl font-black text-slate-950 dark:text-white">
+        <section className="mt-6" aria-labelledby="guide-admin-topics-title">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="guide-admin-topics-title" className="text-xl font-semibold text-slate-950 dark:text-white">
+              {selectedCategory ? currentCopy.categories[selectedCategory] : currentCopy.topics}
+            </h2>
+            {selectedCategory ? (
+              <Link
+                href="/admin/guide"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
+                <span aria-hidden="true">←</span> {currentCopy.backToTopics}
+              </Link>
+            ) : (
+              <span className="text-sm tabular-nums text-slate-500 dark:text-slate-400">
+                {currentCopy.topicCount(adminGuideCategorySlugs.length)}
+              </span>
+            )}
+          </div>
+
+          {!selectedCategory ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {adminGuideCategorySlugs.map((slug) => (
+                <Link
+                  key={slug}
+                  href={`/admin/guide?category=${slug}`}
+                  className="group flex min-h-28 min-w-0 flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-500/60 dark:hover:bg-slate-800"
+                >
+                  <h3 className="break-words text-base font-semibold leading-snug text-slate-950 dark:text-white sm:text-lg">
+                    {currentCopy.categories[slug]}
+                  </h3>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold tabular-nums text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                      {currentCopy.articleCount(categoryArticles.get(slug)?.length ?? 0)}
+                    </span>
+                    <span aria-hidden="true" className="text-lg text-teal-600 transition-transform group-hover:translate-x-0.5 dark:text-teal-400">↗</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : visibleArticles.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900 sm:p-12">
+              <h2 className="text-xl font-semibold text-slate-950 dark:text-white">
                 {currentCopy.emptyTitle}
               </h2>
 
@@ -538,174 +585,150 @@ export default async function AdminGuidePage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4">
-              {articles.map(
+            <div className="grid gap-2">
+              <p className="mb-1 text-sm tabular-nums text-slate-500 dark:text-slate-400">
+                {currentCopy.articleCount(visibleArticles.length)}
+              </p>
+              {visibleArticles.map(
                 (article) => (
                   <article
                     key={article.id}
-                    className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+                    className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold ${getStatusClasses(
-                          article.status,
-                        )}`}
-                      >
-                        {
-                          currentCopy.statuses[
-                            article.status
-                          ]
-                        }
-                      </span>
-
-                      <span className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300">
-                        {
-                          currentCopy.categories[
-                            article.categorySlug as AdminGuideCategorySlug
-                          ]
-                        }
-                      </span>
-
-                      {article.featured && (
-                        <span className="inline-flex rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300">
-                          {currentCopy.featured}
-                        </span>
-                      )}
-                    </div>
-
-                    <h2 className="mt-4 text-xl font-black text-slate-950 dark:text-white">
-                      {appLocale === "de"
-                        ? article.titleDe
-                        : article.titleUz}
-                    </h2>
-
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      <Link
-                        href={`/admin/guide/${article.id}/edit`}
-                        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:border-teal-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-500/30 dark:hover:text-teal-300 dark:focus-visible:ring-offset-slate-900"
-                      >
-                        {currentCopy.edit}
-                      </Link>
-
-                      {article.status === "draft" && (
-                        <>
-                          <StatusButton
-                            articleId={article.id}
-                            targetStatus="published"
-                            tone="primary"
+                    <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold ${getStatusClasses(
+                              article.status,
+                            )}`}
                           >
-                            {currentCopy.publish}
-                          </StatusButton>
+                            {
+                              currentCopy.statuses[
+                                article.status
+                              ]
+                            }
+                          </span>
 
-                          <StatusButton
-                            articleId={article.id}
-                            targetStatus="archived"
-                            tone="danger"
-                          >
-                            {currentCopy.archive}
-                          </StatusButton>
-                        </>
-                      )}
+                          <span className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300">
+                            {
+                              currentCopy.categories[
+                                article.categorySlug as AdminGuideCategorySlug
+                              ]
+                            }
+                          </span>
 
-                      {article.status === "published" && (
-                        <>
-                          <FeaturedButton
-                            articleId={article.id}
-                            enabled={article.featured}
-                          >
-                            {article.featured
-                              ? currentCopy.featuredOff
-                              : currentCopy.featuredOn}
-                          </FeaturedButton>
+                          {article.featured && (
+                            <span className="inline-flex rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300">
+                              {currentCopy.featured}
+                            </span>
+                          )}
+                        </div>
 
+                        <h3 className="mt-2 break-words text-base font-semibold leading-snug text-slate-950 dark:text-white sm:text-lg">
+                          {appLocale === "de"
+                            ? article.titleDe
+                            : article.titleUz}
+                        </h3>
+                      </div>
+
+                      <div className="flex min-w-0 flex-wrap gap-2 xl:max-w-[58%] xl:justify-end">
+                        <Link
+                          href={`/admin/guide/${article.id}/edit`}
+                          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:border-teal-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-500/30 dark:hover:text-teal-300 dark:focus-visible:ring-offset-slate-900"
+                        >
+                          {currentCopy.edit}
+                        </Link>
+
+                        {article.status === "draft" && (
+                          <>
+                            <StatusButton
+                              articleId={article.id}
+                              targetStatus="published"
+                              tone="primary"
+                            >
+                              {currentCopy.publish}
+                            </StatusButton>
+
+                            <StatusButton
+                              articleId={article.id}
+                              targetStatus="archived"
+                              tone="danger"
+                            >
+                              {currentCopy.archive}
+                            </StatusButton>
+                          </>
+                        )}
+
+                        {article.status === "published" && (
+                          <>
+                            <FeaturedButton
+                              articleId={article.id}
+                              enabled={article.featured}
+                            >
+                              {article.featured
+                                ? currentCopy.featuredOff
+                                : currentCopy.featuredOn}
+                            </FeaturedButton>
+
+                            <StatusButton
+                              articleId={article.id}
+                              targetStatus="draft"
+                            >
+                              {currentCopy.unpublish}
+                            </StatusButton>
+
+                            <StatusButton
+                              articleId={article.id}
+                              targetStatus="archived"
+                              tone="danger"
+                            >
+                              {currentCopy.archive}
+                            </StatusButton>
+                          </>
+                        )}
+
+                        {article.status === "archived" && (
                           <StatusButton
                             articleId={article.id}
                             targetStatus="draft"
                           >
-                            {currentCopy.unpublish}
+                            {currentCopy.restore}
                           </StatusButton>
-
-                          <StatusButton
-                            articleId={article.id}
-                            targetStatus="archived"
-                            tone="danger"
-                          >
-                            {currentCopy.archive}
-                          </StatusButton>
-                        </>
-                      )}
-
-                      {article.status === "archived" && (
-                        <StatusButton
-                          articleId={article.id}
-                          targetStatus="draft"
-                        >
-                          {currentCopy.restore}
-                        </StatusButton>
-                      )}
+                        )}
+                      </div>
                     </div>
 
-                    <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
-                      <div>
-                        <dt className="font-medium text-slate-500 dark:text-slate-400">
-                          {currentCopy.category}
-                        </dt>
-
-                        <dd className="mt-1 font-semibold text-slate-700 dark:text-slate-300">
-                          {
-                            currentCopy.categories[
-                              article.categorySlug
-                            ]
-                          }
+                    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-baseline gap-1">
+                        <dt>{currentCopy.reviewed}:</dt>
+                        <dd className="font-medium tabular-nums text-slate-700 dark:text-slate-300">
+                          {formatDate(article.lastReviewedAt, appLocale)}
                         </dd>
                       </div>
-
-                      <div>
-                        <dt className="font-medium text-slate-500 dark:text-slate-400">
-                          {currentCopy.slug}
-                        </dt>
-
-                        <dd className="mt-1 break-all font-mono text-xs text-slate-700 dark:text-slate-300">
-                          {article.slug}
-                        </dd>
-                      </div>
-
-                      <div>
-                        <dt className="font-medium text-slate-500 dark:text-slate-400">
-                          {currentCopy.legacyId}
-                        </dt>
-
-                        <dd className="mt-1 break-all font-mono text-xs text-slate-700 dark:text-slate-300">
-                          {article.legacyId}
-                        </dd>
-                      </div>
-
-                      <div>
-                        <dt className="font-medium text-slate-500 dark:text-slate-400">
-                          {currentCopy.reviewed}
-                        </dt>
-
-                        <dd className="mt-1 font-semibold text-slate-700 dark:text-slate-300">
-                          {formatDate(
-                            article.lastReviewedAt,
-                            appLocale,
-                          )}
-                        </dd>
-                      </div>
-
-                      <div>
-                        <dt className="font-medium text-slate-500 dark:text-slate-400">
-                          {currentCopy.updated}
-                        </dt>
-
-                        <dd className="mt-1 font-semibold text-slate-700 dark:text-slate-300">
-                          {formatDateTime(
-                            article.updatedAt,
-                            appLocale,
-                          )}
+                      <div className="flex flex-wrap items-baseline gap-1">
+                        <dt>{currentCopy.updated}:</dt>
+                        <dd className="font-medium tabular-nums text-slate-700 dark:text-slate-300">
+                          {formatDateTime(article.updatedAt, appLocale)}
                         </dd>
                       </div>
                     </dl>
+
+                    <details className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+                        {currentCopy.technicalDetails}
+                      </summary>
+                      <dl className="mt-2 grid gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-950 sm:grid-cols-2">
+                        <div className="min-w-0">
+                          <dt>{currentCopy.slug}</dt>
+                          <dd className="mt-1 break-all font-mono text-slate-700 dark:text-slate-300">{article.slug}</dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt>{currentCopy.legacyId}</dt>
+                          <dd className="mt-1 break-all font-mono text-slate-700 dark:text-slate-300">{article.legacyId}</dd>
+                        </div>
+                      </dl>
+                    </details>
                   </article>
                 ),
               )}
