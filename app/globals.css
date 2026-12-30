@@ -1236,6 +1236,29 @@ html.dark .soft-gradient {
 }
 
 
+/* iPadOS Safari: the sticky anchor uses the document scrolling viewport.
+   Unlike overflow:hidden, clip does not create a scroll container. */
+body:has([data-uzde-ipad-sticky="true"]) {
+  overflow-x: clip;
+}
+
+/* Avoid a fixed/backdrop-filter compositor layer during Safari toolbar changes.
+   Keep the real header bounds (search, menus) and existing page spacing. */
+[data-uzde-ipad-sticky="true"] > [data-uzde-ipad-header] {
+  background-color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+
+html.dark [data-uzde-ipad-sticky="true"] > [data-uzde-ipad-header] {
+  background-color: #111419;
+}
+
+[data-uzde-ipad-sticky="true"] [data-uzde-ipad-inner] {
+  transition: none;
+}
+
 /* =========================================================
    RESPONSIVE
    ========================================================= */

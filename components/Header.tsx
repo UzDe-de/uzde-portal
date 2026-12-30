@@ -121,64 +121,30 @@ function FacebookIcon({ className }: { className?: string }) {
 
 
 
-function getIOSWebViewFallbackSnapshot() {
+type HeaderPosition = "sticky" | "absolute" | "fixed";
 
-  const isIOS = /iPhone|iPad|iPod/.test(
+function getHeaderPositionSnapshot(): HeaderPosition {
+  const { userAgent, platform, maxTouchPoints } = window.navigator;
+  // iPadOS can request desktop sites and identify itself as Macintosh.
+  const isIPad = /iPad/.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1);
+  if (isIPad) return "sticky";
 
-    window.navigator.userAgent,
-
-  );
-
-  const hasConstrainedOuterViewport =
-
-    window.screen.height - window.outerHeight >= 64;
-
-  return isIOS && hasConstrainedOuterViewport;
-
+  // Preserve the established constrained iPhone/iPod WebView fallback.
+  const isIOS = /iPhone|iPod/.test(userAgent);
+  return isIOS && window.screen.height - window.outerHeight >= 64 ? "absolute" : "fixed";
 }
 
-function getServerIOSWebViewFallbackSnapshot() {
-
-  return false;
-
+function getServerHeaderPositionSnapshot(): HeaderPosition {
+  return "fixed";
 }
 
-function subscribeToViewportChanges(
-
-  onStoreChange: () => void,
-
-) {
-
+function subscribeToViewportChanges(onStoreChange: () => void) {
   window.addEventListener("resize", onStoreChange);
-
-  window.addEventListener(
-
-    "orientationchange",
-
-    onStoreChange,
-
-  );
-
+  window.addEventListener("orientationchange", onStoreChange);
   return () => {
-
-    window.removeEventListener(
-
-      "resize",
-
-      onStoreChange,
-
-    );
-
-    window.removeEventListener(
-
-      "orientationchange",
-
-      onStoreChange,
-
-    );
-
+    window.removeEventListener("resize", onStoreChange);
+    window.removeEventListener("orientationchange", onStoreChange);
   };
-
 }
 
 function Icon({
@@ -805,15 +771,12 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
 
     useState(false);
 
-  const useIOSWebViewFallback = useSyncExternalStore(
-
+  const headerPosition = useSyncExternalStore(
     subscribeToViewportChanges,
-
-    getIOSWebViewFallbackSnapshot,
-
-    getServerIOSWebViewFallbackSnapshot,
-
+    getHeaderPositionSnapshot,
+    getServerHeaderPositionSnapshot,
   );
+  const useIPadStickyHeader = headerPosition === "sticky";
 
   const isActiveRoute = useCallback(
 
@@ -1187,13 +1150,18 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
 
     <>
 
+      {/* Zero-height sticky anchor keeps the existing page padding unchanged. */}
+      <div
+        data-uzde-ipad-sticky={useIPadStickyHeader ? "true" : undefined}
+        className={useIPadStickyHeader ? "sticky top-0 z-50 h-0 w-full" : "contents"}
+      >
       <header
 
         data-uzde-ipad-header
 
         className={`
 
-          ${useIOSWebViewFallback ? "absolute" : "fixed"}
+          ${useIPadStickyHeader ? "relative" : headerPosition}
 
           inset-x-0 top-0 z-50
 
@@ -1665,6 +1633,7 @@ export default function Header({ showRebrandingBanner = false }: { showRebrandin
         </div>
 
       </header>
+      </div>
 
       {isMobileMenuOpen && (
 
