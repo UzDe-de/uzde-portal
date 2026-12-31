@@ -922,17 +922,17 @@
   },
   "ErrorPage": {
     "eyebrow": "Xatolik yuz berdi",
-    "title": "Sahifani yuklashda xatolik yuz berdi",
-    "description": "Iltimos, qayta urinib ko‘ring. Muammo davom etsa, bosh sahifaga qayting.",
-    "retry": "Qayta urinish",
-    "home": "Bosh sahifa"
+    "title": "Sahifa yuklanmadi",
+    "description": "Iltimos, qayta urinib köring. Muammo davom etsa, boş sahifaga qayting.",
+    "retry": "Qayta uriniş",
+    "home": "Boş sahifa"
   },
   "NotFoundPage": {
     "eyebrow": "404 — Sahifa topilmadi",
     "title": "Sahifa topilmadi",
-    "description": "Siz izlayotgan sahifa mavjud emas yoki uning manzili o‘zgargan.",
-    "home": "Bosh sahifaga qaytish",
-    "guide": "Qo‘llanmani ko‘rish"
+    "description": "Siz izlayotgan sahifa mavjud emas yoki uning manzili özgargan.",
+    "home": "Boş sahifaga qaytiş",
+    "guide": "Qöllanmani köriş"
   },
   "DesktopQuickNavigation": {
     "home": "Boş sahifa",

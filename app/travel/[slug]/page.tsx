@@ -175,7 +175,7 @@ export default async function TravelDetailPage({ params }: Props) {
                 {listing.publishedAt && <p className={styles.published}>{de ? "Veröffentlicht:" : "E’lon sanasi:"} {new Date(listing.publishedAt).toLocaleDateString(de ? "de-DE" : "uz-UZ", { timeZone: listing.departureTimezone, dateStyle: "medium" })}</p>}
                 <div className={styles.contact}>
                   {isOwnListing
-                    ? <Link href={`/travel/mine/${listing.id}/edit`} className={editorial.primaryAction}>{de ? "Anzeige bearbeiten" : "E’lonni tahrirlaş"}</Link>
+                    ? <Link href={`/safar/mine/${listing.id}/edit`} className={editorial.primaryAction}>{de ? "Anzeige bearbeiten" : "E’lonni tahrirlaş"}</Link>
                     : <StartConversationButton
                         kind="travel" listingId={listing.id} de={de} fullWidth signedIn={Boolean(currentUser)}
                         preview={{

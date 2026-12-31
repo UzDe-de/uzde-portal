@@ -922,7 +922,7 @@
   },
   "ErrorPage": {
     "eyebrow": "Ein Fehler ist aufgetreten",
-    "title": "Beim Laden der Seite ist ein Fehler aufgetreten",
+    "title": "Die Seite konnte nicht geladen werden",
     "description": "Bitte versuchen Sie es erneut. Wenn das Problem weiterhin besteht, kehren Sie zur Startseite zurück.",
     "retry": "Erneut versuchen",
     "home": "Startseite"
