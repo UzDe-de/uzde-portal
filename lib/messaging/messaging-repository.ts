@@ -24,11 +24,17 @@ export async function startConversation(userId: string, kind: ListingKind, listi
 export async function listConversations(userId: string, selectedId?: string) {
   const result = await getDb().query<{
     id: string; title: string; other_name: string; last_message: string | null; updated_at: Date;
-    unread_count: string; kind: ListingKind; market_id: string | null; listing_slug: string | null; listing_price: string | null; listing_currency: string | null; image_url: string | null;
+    unread_count: string; kind: ListingKind; market_id: string | null; listing_slug: string | null; listing_available: boolean; listing_price: string | null; listing_currency: string | null; image_url: string | null;
   }>(`SELECT c.id::text, COALESCE(m.title, t.title, 'E’lon') AS title,
     COALESCE(p.display_name, 'Vatandosh') AS other_name,
     CASE WHEN c.market_listing_id IS NOT NULL THEN 'market' ELSE 'travel' END AS kind,
     COALESCE(m.slug, t.slug) AS listing_slug, m.id::text AS market_id,
+    COALESCE(CASE WHEN c.market_listing_id IS NOT NULL THEN
+      m.status IN ('published', 'reserved') AND m.published_at IS NOT NULL
+      AND (m.expires_at IS NULL OR m.expires_at > NOW())
+      AND l.status = 'active' AND l.country_code = 'DE' AND l.location_type = 'city'
+    ELSE t.status = 'published' AND t.expires_at > NOW()
+    END, FALSE) AS listing_available,
     COALESCE(m.price_amount, t.price_amount)::text AS listing_price,
     COALESCE(m.currency, t.price_currency, 'EUR') AS listing_currency,
     CASE WHEN c.market_listing_id IS NOT NULL THEN
@@ -41,6 +47,7 @@ export async function listConversations(userId: string, selectedId?: string) {
     (SELECT count(*)::text FROM messages x WHERE x.conversation_id=c.id AND x.sender_user_id <> $1::bigint AND x.read_at IS NULL) AS unread_count
     FROM conversations c
     LEFT JOIN market_listings m ON m.id=c.market_listing_id
+    LEFT JOIN locations l ON l.id=m.location_id
     LEFT JOIN travel_listings t ON t.id=c.travel_listing_id
     LEFT JOIN user_profiles p ON p.user_id=CASE WHEN c.starter_user_id=$1::bigint THEN c.owner_user_id ELSE c.starter_user_id END
     WHERE c.starter_user_id=$1::bigint OR c.owner_user_id=$1::bigint

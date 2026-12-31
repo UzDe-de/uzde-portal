@@ -8,7 +8,7 @@ import Image from "next/image";
 type Conversation = {
   id: string; title: string; other_name: string; last_message: string | null;
   unread_count: string; updated_at: string; kind: "market" | "travel";
-  listing_slug: string | null; listing_price: string | null; listing_currency: string | null;
+  listing_slug: string | null; listing_available: boolean; listing_price: string | null; listing_currency: string | null;
   image_url: string | null;
 };
 type Attachment = {id:string; original_filename:string; mime_type:string; file_size:string};
@@ -43,6 +43,19 @@ const priceLabel = (c: Conversation, de: boolean) => {
   if (!Number.isFinite(n)) return null;
   return `${n.toLocaleString(de ? "de-DE" : "de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c.listing_currency || "€"}`;
 };
+
+/** Keep the conversation usable when its listing is no longer public. */
+function ConversationListingLink({ conversation, de }: { conversation: Conversation; de: boolean }) {
+  const market = conversation.kind === "market";
+  const section = market ? "/market" : "/safar";
+  const canView = conversation.listing_available === true && Boolean(conversation.listing_slug);
+  const href = canView ? `${section}/${conversation.listing_slug}?from=messages` : section;
+  const sectionLabel = market ? "Market" : de ? "Reisen" : "Sayohat";
+  const label = canView
+    ? de ? "Anzeige ansehen" : "E’lonni köriş"
+    : de ? (market ? "Zum Market" : "Zu den Reisen") : `${sectionLabel}ga ötiş`;
+  return <Link href={href} prefetch={false} aria-label={label} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-emerald-500 px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-emerald-300 dark:hover:bg-emerald-950 sm:px-4"><ArrowUpRight className="h-4 w-4" aria-hidden="true"/><span className="hidden sm:inline">{label}</span><span className="sm:hidden">{canView ? de ? "Anzeige" : "E’lon" : sectionLabel}</span></Link>;
+}
 
 async function compressImage(file: File): Promise<File> {
   if (typeof createImageBitmap !== "function") return file;
@@ -430,8 +443,8 @@ export default function MessagesClient({ userId, de }: Props) {
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-3 py-3 dark:border-[#292e36] sm:px-5 sm:py-4">
               <button type="button" onClick={() => selectConversation(null)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-slate-300 dark:hover:bg-[#252a31] md:hidden" aria-label={t("Suhbatlarga qaytish", "Zurück zu Unterhaltungen")}><ArrowLeft className="h-5 w-5"/></button>
               <ListingThumbnail key={selected.image_url} src={selected.image_url}/>
-              <div className="min-w-0 flex-1"><h2 className="truncate text-sm font-bold text-slate-950 dark:text-white sm:text-base">{selected.other_name}</h2><p className="truncate text-xs text-slate-500 dark:text-slate-400">{selected.kind === "market" ? "Market" : t("Sayohat", "Reisen")} · {selected.title}</p>{priceLabel(selected, de) && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{priceLabel(selected, de)}</p>}</div>
-              {selected.listing_slug && <Link href={`/${selected.kind === "market" ? "market" : "safar"}/${selected.listing_slug}`} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-emerald-500 px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-emerald-300 dark:hover:bg-emerald-950 sm:px-4"><ArrowUpRight className="h-4 w-4"/><span className="hidden sm:inline">{t("E’lonni ko‘rish", "Anzeige ansehen")}</span><span className="sm:hidden">{t("E’lon", "Anzeige")}</span></Link>}
+              <div className="min-w-0 flex-1"><h2 className="truncate text-sm font-bold text-slate-950 dark:text-white sm:text-base">{selected.other_name}</h2><p className="truncate text-xs text-slate-500 dark:text-slate-400">{selected.kind === "market" ? "Market" : t("Sayohat", "Reisen")} · {selected.title}</p>{priceLabel(selected, de) && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{priceLabel(selected, de)}</p>}{(!selected.listing_available || !selected.listing_slug) && <p className="text-xs text-slate-500 dark:text-slate-400">{t("E’lon endi mavjud emas", "Anzeige nicht mehr verfügbar")}</p>}</div>
+              <ConversationListingLink conversation={selected} de={de} />
             </div>
             <div className="relative min-h-0 flex-1">
             <div ref={chatScrollRef} onScroll={onChatScroll} className="h-full min-h-0 space-y-3 overflow-y-auto [overflow-anchor:none] overscroll-y-contain bg-slate-50/40 px-3 py-5 dark:bg-[#111419] sm:px-6" aria-live="polite" aria-relevant="additions text">

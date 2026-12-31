@@ -19,7 +19,7 @@ import { Inter_Tight } from "next/font/google";
 const editorialFont = Inter_Tight({ subsets: ["latin", "latin-ext"], weight: "600", display: "swap" });
 import { getLocale } from "next-intl/server";
 import { getCurrentPublicUser } from "@/lib/auth/user";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Link } from "@/i18n/navigation";
@@ -27,7 +27,7 @@ import { getReadyMarketImagesForPublishedListing } from "@/lib/market/market-ima
 import { getPublishedMarketListingByPublicKey, getMarketSellerForPublishedListing, getRelatedMarketListings, getMarketListingViewCount, getOwnMarketConversationCount } from "@/lib/market/market-repository";
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ original?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ original?: string; from?: string }> };
 const copy = {
   uz: { back: "Barcha e’lonlar", sell: "Sotaman", buy: "Sotib olaman", giveaway: "Bepul beraman", free: "Bepul", negotiable: "Narx kelishiladi" },
   de: { back: "Alle Anzeigen", sell: "Verkaufen", buy: "Suche", giveaway: "Verschenken", free: "Kostenlos", negotiable: "Preis auf Anfrage" },
@@ -55,16 +55,25 @@ export default async function MarketDetailPage({ params, searchParams }: Props) 
   const locale = (await getLocale()) === "de" ? "de" : "uz";
   const t = copy[locale];
   const { slug: publicKey } = await params;
+  const query = await searchParams;
+  const fromMessages = query?.from === "messages";
   const original = await getPublishedMarketListingByPublicKey(publicKey);
-  if (!original) notFound();
+  if (!original) {
+    // The conversation may have been open while its listing was removed or expired.
+    if (fromMessages) redirect(`/${locale}/market`);
+    notFound();
+  }
   if (publicKey !== marketPublicKey(original)) {
-    const suffix = (await searchParams)?.original === "1" ? "?original=1" : "";
+    const targetQuery = new URLSearchParams();
+    if (query?.original === "1") targetQuery.set("original", "1");
+    if (fromMessages) targetQuery.set("from", "messages");
+    const suffix = targetQuery.size ? `?${targetQuery}` : "";
     permanentRedirect(`/${locale}/market/${marketPublicKey(original)}${suffix}`);
   }
   const localized = original ? (await localizeMarketListings([original], locale))[0] : null;
   if (!original || !localized) notFound();
   const translated = original.contentLanguage !== locale && (localized.title !== original.title || localized.description !== original.description);
-  const showOriginal = (await searchParams)?.original === "1";
+  const showOriginal = query?.original === "1";
   const item = translated && showOriginal ? original : localized;
   const [images, seller, relatedOriginal, views] = await Promise.all([
     getReadyMarketImagesForPublishedListing(item.id),

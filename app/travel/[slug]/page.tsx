@@ -3,7 +3,7 @@ import { parcelCargoLabels, parcelPaymentLabels } from "@/lib/travel/parcel-deta
 import { companionHelpLabels, companionRelationshipLabels } from "@/lib/travel/companion-details";
 import type { Metadata } from "next";
 import { cache, type ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getCurrentPublicUser } from "@/lib/auth/user";
 import { CalendarDays, Clock3, Armchair, CarFront, UsersRound, Package, ArrowLeft, Plane, MapPin, CheckCircle2, ShieldCheck, Building2, Hash, Route, ArrowRight, Weight, Ruler, Handshake, FileText, CreditCard } from "lucide-react";
@@ -43,7 +43,7 @@ function TravelPhoto({ listingId, alt }: { listingId: string; alt: string }) {
 }
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ from?: string }> };
 const getTravelListing = cache(getPublishedTravelBySlug);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -79,11 +79,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function TravelDetailPage({ params }: Props) {
+export default async function TravelDetailPage({ params, searchParams }: Props) {
   const locale = (await getLocale()) === "de" ? "de" : "uz";
   const { slug } = await params;
   const item = await getTravelListing(slug);
   if (!item) {
+    if ((await searchParams)?.from === "messages") redirect(`/${locale}/safar`);
     const expired = await getExpiredPublishedTravelBySlug(slug);
     if (!expired) notFound();
     const de = locale === "de";
