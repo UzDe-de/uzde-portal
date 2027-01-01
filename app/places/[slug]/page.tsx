@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { MapPin, Globe, Phone, Building2, GraduationCap, Stethoscope, UtensilsCrossed } from "lucide-react";
+import { Inter_Tight } from "next/font/google";
+import styles from "../PlacesEditorial.module.css";
+import { ArrowLeft, ArrowUpRight, MapPin, Globe, Phone, Building2, GraduationCap, Stethoscope, UtensilsCrossed } from "lucide-react";
 import SpecialistEmailPopover from "@/components/specialists/SpecialistEmailPopover";
 import PlaceAddressPopover from "@/components/places/PlaceAddressPopover";
 import PlaceMiniMap from "@/components/places/PlaceMiniMap";
@@ -14,7 +16,7 @@ import { getDb } from "@/lib/db";
 import { getPublicPlace } from "@/lib/places/places-repository";
 import { getPlaceExtra } from "@/lib/places/place-extras";
 
-const contactIconClass = "flex size-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white/90 text-slate-600 shadow-sm transition duration-300 motion-reduce:transform-none motion-reduce:transition-none hover:-translate-y-1 hover:scale-105 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-600 hover:shadow-lg hover:shadow-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-300 dark:focus-visible:ring-offset-slate-900";
+const editorialFont = Inter_Tight({ subsets: ["latin", "latin-ext"], weight: "600", display: "swap", variable: "--places-heading-font" });
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -54,82 +56,114 @@ export default async function PlaceDetail({ params }: Props) {
     place.slug === "bildung-beruf" ? GraduationCap :
     Building2;
 
-  const categoryLabel = place.categoryLabel || (place.category === "organization" ? (locale === "de" ? "Organisation" : "Tashkilot") : place.category);
+  const categories = {
+    uz: { restaurant: "Restoran va kafe", hotel: "Mehmonxona", shop: "Dökon", service: "Xizmat", organization: "Taşkilot", other: "Boşqa" },
+    de: { restaurant: "Restaurant & Café", hotel: "Hotel", shop: "Geschäft", service: "Dienstleistung", organization: "Organisation", other: "Sonstige" },
+  };
+  const categoryLabel = place.categoryLabel || categories[locale][place.category];
   const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-
-  return <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-white">
-    <Header />
-    <main className="mx-auto max-w-5xl px-4 pb-24 pt-28 sm:px-6 sm:pt-32">
-      <Link href="/places" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-emerald-700 dark:text-slate-300">← {locale === "de" ? "Alle Orte" : "Barcha joylar"}</Link>
-      <article className="mt-6 overflow-hidden rounded-[28px] border border-slate-200/90 bg-white shadow-[0_16px_50px_-32px_rgba(15,23,42,0.28)] dark:border-slate-800 dark:bg-slate-900">
-        <div className="p-6 sm:p-9">
-          <div className="grid gap-7 md:grid-cols-[minmax(0,1fr)_340px] md:items-start">
-            <div className="min-w-0">
-              {logoSrc && <div className={place.slug === "dill-vegan" ? "mb-5 inline-flex max-w-full items-center h-16 w-[148px] justify-center overflow-hidden rounded-lg bg-green-900 px-1 py-0" : "contents"}><Image unoptimized={logoSrc.startsWith("/api/")} src={logoSrc} alt={`${place.name} logotipi`} width={810} height={160} className={place.slug === "dill-vegan" ? "block h-auto max-h-16 w-auto max-w-full object-contain object-center" : "mb-5 h-auto max-h-20 w-auto max-w-full object-contain object-left"} priority /></div>}
-              <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"><CategoryIcon aria-hidden="true" className="size-3.5 shrink-0" />{categoryLabel}</span>
-              <h1 className={place.slug === "dill-vegan" ? "mt-4 text-3xl font-bold tracking-tight text-green-900 sm:text-4xl" : "mt-4 text-3xl font-bold tracking-tight sm:text-4xl"}>{place.name}</h1>
-              <div className="mt-4 flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <svg aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                <span>{address}</span>
+  const websiteLabel = locale === "de" ? (extra?.websiteLabelDe ?? "Website besuchen") : (extra?.websiteLabelUz ?? "Veb-saytga ötiş");
+  const mapLabel = locale === "de" ? "In Google Maps öffnen" : "Xaritada oçiş";
+  const phoneLabel = locale === "de" ? "Anrufen" : "Qönğiroq qiliş";
+  return (
+    <div className={`${styles.surface} ${editorialFont.variable}`}>
+      <Header />
+      <main className={`${styles.page} ${styles.detailPage}`}>
+        <Link href="/places" className={styles.backLink}>
+          <ArrowLeft size={18} aria-hidden="true" />{locale === "de" ? "Alle Orte" : "Barça joylar"}
+        </Link>
+        <article>
+          <header className={styles.profileHeader}>
+            <div className={styles.profileCopy}>
+              <span className={styles.category}><CategoryIcon size={18} aria-hidden="true" />{categoryLabel}</span>
+              <h1 className={styles.profileTitle}>{place.name}</h1>
+              {address && <p className={styles.profileAddress}><MapPin size={20} aria-hidden="true" /><span>{address}</span></p>}
+            </div>
+            {logoSrc && (
+              <div className={styles.profileLogo} data-logo-theme={place.slug === "marakand-restaurant" ? "dark" : place.slug === "dill-vegan" ? "dill" : undefined}>
+                <Image unoptimized={logoSrc.startsWith("/api/")} src={logoSrc} alt="" fill sizes="(min-width: 1024px) 360px, (min-width: 768px) 30vw, 230px" className={styles.logoImage} priority />
               </div>
+            )}
+          </header>
+          <div className={address ? styles.detailGrid : styles.detailGridSingle}>
+            <div className={styles.infoColumn}>
+              {place.description && (
+                <section className={styles.infoSection}>
+                  <h2 className={styles.sectionHeading}>{locale === "de" ? "Über das Unternehmen" : "Taşkilot haqida"}</h2>
+                  <p className={styles.description}>{place.description}</p>
+                </section>
+              )}
+              <section className={styles.infoSection}>
+                <h2 className={styles.sectionHeading}>{locale === "de" ? "Kontakt & Links" : "Aloqa va havolalar"}</h2>
+                <div className={styles.actions}>
+                  {place.website && /^https?:\/\//i.test(place.website) && (
+                    <a href={place.website} target="_blank" rel="noopener noreferrer nofollow" className={styles.primaryAction}>
+                      <Globe size={19} aria-hidden="true" />{websiteLabel}<ArrowUpRight size={17} aria-hidden="true" />
+                    </a>
+                  )}
+                  {address && <a href={mapLink} target="_blank" rel="noopener noreferrer" aria-label={mapLabel} title={mapLabel} className={styles.contactIcon}><MapPin size={20} aria-hidden="true" /></a>}
+                  {extra?.instagram && <a href={extra.instagram} target="_blank" rel="noopener noreferrer nofollow" aria-label="Instagram" title="Instagram" className={styles.contactIcon}><svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>}
+                  {extra?.phone && <a href={`tel:${extra.phone}`} aria-label={phoneLabel} title={phoneLabel} className={styles.contactIcon}><Phone aria-hidden="true" size={20} /></a>}
+                  <ShareButton title={place.name} locale={locale} iconOnly ariaLabel={locale === "de" ? "Profil teilen" : "Profilni ulaşiş"} />
+                  {extra?.email && <SpecialistEmailPopover email={extra.email} label={locale === "de" ? "E-Mail" : "Email"} copyLabel={locale === "de" ? "Kopieren" : "Nusxalaş"} composeLabel={locale === "de" ? "Schreiben" : "Xat yoziş"} copiedLabel={locale === "de" ? "Kopiert" : "Nusxalandi"} copyFailedLabel={locale === "de" ? "Kopieren fehlgeschlagen" : "Nusxalab bölmadi"} />}
+                </div>
+              </section>
+              {(extra?.manager || extra?.owner || founders.rows.length > 0) && (
+                <section className={styles.infoSection}>
+                  <h2 className={styles.sectionHeading}>{locale === "de" ? "Verantwortliche" : "Mas’ullar"}</h2>
+                  <div className={styles.people}>
+                    {extra?.manager && (
+                      <div className={styles.person}><span className={styles.personRole}>{locale === "de" ? "Leitung" : "Rahbar"}</span><strong>{extra.manager}</strong></div>
+                    )}
+                    {extra?.owner && (
+                      <div className={styles.person}><span className={styles.personRole}>{locale === "de" ? "Gründer" : "Asosçi"}</span><strong>{extra.owner}</strong></div>
+                    )}
+                    {founders.rows.map(founder => (
+                      <Link key={founder.slug} href={`/specialists/${founder.slug}`} className={styles.personLink}>
+                        <div className={styles.personIdentity}>
+                          {founder.avatar_url?.startsWith("/images/specialists/")
+                            ? <Image src={founder.avatar_url} alt="" width={44} height={44} className={styles.avatar} />
+                            : <span className={styles.avatarFallback} aria-hidden="true"><Building2 size={20} /></span>}
+                          <div><span className={styles.personRole}>{locale === "de" ? "Gründer" : "Asosçi"}</span><strong>{founder.name}</strong></div>
+                        </div>
+                        <ArrowUpRight size={18} aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {!!extra?.branches?.length && (
+                <section className={styles.infoSection}>
+                  <h2 className={styles.sectionHeading}>{locale === "de" ? "Standorte" : "Filiallar"}</h2>
+                  <div className={styles.branches}>
+                    {extra.branches.map(branch => (
+                      <div key={branch.name} className={styles.branch}>
+                        <h3>{branch.name}</h3>
+                        <PlaceAddressPopover address={branch.address} locale={locale} />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
-            {address && <PlaceMiniMap
-              query={mapQuery}
-              mapLink={mapLink}
-              title={locale === "de" ? `Karte: ${place.name}` : `${place.name} xaritasi`}
-              openLabel={locale === "de" ? "In Google Maps öffnen" : "Xaritada ochish"}
-              zoomInLabel={locale === "de" ? "Vergrößern" : "Yaqinlashtirish"}
-              zoomOutLabel={locale === "de" ? "Verkleinern" : "Uzoqlashtirish"}
-            />}
+            {address && (
+              <section className={styles.mapSection}>
+                <h2 className={styles.sectionHeading}>{locale === "de" ? "Standort" : "Manzil"}</h2>
+                <PlaceMiniMap
+                  query={mapQuery}
+                  mapLink={mapLink}
+                  title={locale === "de" ? `Karte: ${place.name}` : `${place.name} xaritasi`}
+                  openLabel={mapLabel}
+                  zoomInLabel={locale === "de" ? "Vergrößern" : "Yaqinlaştiriş"}
+                  zoomOutLabel={locale === "de" ? "Verkleinern" : "Uzoqlaştiriş"}
+                />
+                <p className={styles.mapAddress}>{address}</p>
+              </section>
+            )}
           </div>
-          {place.description && <div className="mt-7 flex gap-3 border-t border-slate-100 pt-6 dark:border-slate-800">
-            <svg aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 7c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V6c-3-1-6-1-9 1Zm0 0v13"/></svg>
-            <p className="whitespace-pre-line leading-7 text-slate-700 dark:text-slate-200">{place.description}</p>
-          </div>}
-          {extra?.branches && <section className="mt-7 border-t border-slate-100 pt-6 dark:border-slate-800">
-            <h2 className="text-lg font-bold">{locale === "de" ? "Standorte" : "Filiallar"}</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {extra.branches.map(branch => <div key={branch.name} className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/60 p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_10px_30px_rgba(16,185,129,0.13)] motion-reduce:transform-none motion-reduce:transition-none dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 dark:hover:border-emerald-600/60">
-                <h3 className="font-semibold">{branch.name}</h3>
-                <PlaceAddressPopover address={branch.address} locale={locale} />
-              </div>)}
-            </div>
-          </section>}
-
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            {address && <a href={mapLink} target="_blank" rel="noopener noreferrer" aria-label={locale === "de" ? "In Google Maps öffnen" : "Xaritada ochish"} title={locale === "de" ? "In Google Maps öffnen" : "Xaritada ochish"} className={contactIconClass}><MapPin aria-hidden="true" className="size-5" /></a>}
-            {place.website && /^https?:\/\//i.test(place.website) && <a href={place.website} target="_blank" rel="noopener noreferrer nofollow" aria-label={locale === "de" ? (extra?.websiteLabelDe ?? "Website besuchen") : (extra?.websiteLabelUz ?? "Veb-saytga o‘tish")} title={locale === "de" ? (extra?.websiteLabelDe ?? "Website besuchen") : (extra?.websiteLabelUz ?? "Veb-saytga o‘tish")} className={contactIconClass}><Globe aria-hidden="true" className="size-5" /></a>}
-            {extra?.instagram && <a href={extra.instagram} target="_blank" rel="noopener noreferrer nofollow" aria-label="Instagram" title="Instagram" className={contactIconClass}><svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>}
-              {extra?.phone && <a href={`tel:${extra.phone}`} aria-label={locale === "de" ? "Anrufen" : "Qo‘ng‘iroq qilish"} title={locale === "de" ? "Anrufen" : "Qo‘ng‘iroq qilish"} className={contactIconClass}><Phone aria-hidden="true" className="size-5" /></a>}
-            <ShareButton title={place.name} locale={locale} iconOnly />
-            {extra?.email && <SpecialistEmailPopover email={extra.email} label={locale === "de" ? "E-Mail" : "Email"} copyLabel={locale === "de" ? "Kopieren" : "Nusxalash"} composeLabel={locale === "de" ? "Schreiben" : "Xat yozish"} copiedLabel={locale === "de" ? "Kopiert" : "Nusxalandi"} copyFailedLabel={locale === "de" ? "Kopieren fehlgeschlagen" : "Nusxalab bo‘lmadi"} />}
-          </div>
-        </div>
-        {extra?.manager && <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/40 sm:px-9">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{locale === "de" ? "Leitung" : "Rahbar"}</span>
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">{extra.manager}</span>
-          </div>
-        </div>}
-        {extra?.owner && <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/40 sm:px-9">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{locale === "de" ? "Gründer" : "Asoschi"}</span>
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">{extra.owner}</span>
-          </div>
-        </div>}
-        {founders.rows.length > 0 && <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/40 sm:px-9">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{locale === "de" ? "Gründer" : "Asoschi"}</span>
-            {founders.rows.map(founder => <Link key={founder.slug} href={`/specialists/${founder.slug}`} className="group inline-flex items-center gap-2 text-sm font-semibold transition hover:text-emerald-700 dark:hover:text-emerald-400">
-              {founder.avatar_url?.startsWith("/images/specialists/")
-                ? <Image src={founder.avatar_url} alt={founder.name} width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
-                : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-500 dark:bg-slate-700">•</span>}
-              <span>{founder.name} <span aria-hidden="true">↗</span></span>
-            </Link>)}
-          </div>
-        </div>}
-      </article>
-    </main>
-    <Footer />
-  </div>;
+        </article>
+      </main>
+      <Footer />
+    </div>
+  );
 }
