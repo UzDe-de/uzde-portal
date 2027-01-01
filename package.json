@@ -10,7 +10,12 @@
     "geoip:prepare": "node scripts/prepare-geolite-country.mjs",
     "db:migrate": "node scripts/migrate-database.mjs",
     "db:migrate:local": "node --env-file=.env.local scripts/migrate-database.mjs",
-    "db:migrate:baseline": "node --env-file=.env.local scripts/baseline-database.mjs"
+    "db:migrate:baseline": "node --env-file=.env.local scripts/baseline-database.mjs",
+    "test:qa:build": "node scripts/qa-local-server.mjs build",
+    "test:e2e": "playwright test --grep @smoke",
+    "test:visual": "playwright test --grep @visual --workers=1 --update-snapshots=none",
+    "test:visual:baseline": "node scripts/qa-visual-baseline.mjs",
+    "test:qa:report": "playwright show-report .next/uzde-qa/report"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1148.0",
@@ -38,6 +43,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
     "@tailwindcss/postcss": "^4",
     "@types/heic-convert": "^2.1.1",
     "@types/node": "^20",
